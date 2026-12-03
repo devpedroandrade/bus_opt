@@ -1,29 +1,100 @@
-"""Peças do avaliador MATSim.
+"""Avaliador MATSim: do indivíduo (y, n) a F = (Z1, Z2) e às restrições g_i <= 0.
 
-Esta primeira versão contém só o que NÃO depende de rodar o simulador:
+CAMADAS
+-------
+1. ESTÁTICA (exata, sem simulador): ``phenotype_key``, ``write_config``, Z2 (``fleet_km``),
+   nº de linhas ativas e headways (``headways`` / ``Evaluator.static``).
+2. SIMULAÇÃO: ``Evaluator.simulate`` decodifica o indivíduo, escreve o config, roda o MATSim
+   (``JavaRunner``) e lê ``fitness.json`` (``read_fitness``) e ``scorestats.csv``.
+3. AGREGAÇÃO: ``Evaluator.evaluate`` devolve um ``EvalResult``: F, g_i (viável quando <= 0),
+   CV = soma dos excessos e metadados. NSGA-II e MOEA/D só precisam deste objeto.
 
-* ``phenotype_key``  chave de cache por fenótipo (+ semente); é a MESMA função de
-  ``individual.py`` (uma só implementação, reexportada aqui);
-* ``write_config``   gera o config.xml de um indivíduo a partir do SEU config;
-* ``load_link_lengths`` / ``route_lengths_m`` / ``fleet_km``  o objetivo Z2 (distância
-  da frota), exato.
+QUEM MEDE O QUÊ
+---------------
+* Z2, nº de linhas e headway: do FENÓTIPO (exatos); o Python NÃO usa os valores do Java.
+* Z1 (espera média, min), nº de usuários de PT e nº de agentes: depende de ``metrics_source``:
+    - ``"events"`` (PADRÃO, não exige mexer no Java): o Python lê os eventos da última iteração
+      (``waitingForPt`` -> ``PersonEntersVehicle``) e conta os agentes no arquivo de plans;
+    - ``"fitness_json"``: lê o ``fitness.json`` schema 2 (exige o Java corrigido).
+* Score médio: do ``scorestats.csv`` (coluna ``avg_executed``, última linha) nos dois modos.
+* O ``fitness.json``, se existir, só serve de conferência do Z2 (``z2_gap_km``) no modo events.
+* Baseline do score e da cobertura: medidas AQUI, rodando ``decode(encode(real))``
+  (``Evaluator.calibrate``). O ``baseline_score`` do Java é ignorado.
 
-Ainda faltam (dependem de uma saída real do MATSim): chamar o simulador e extrair
-espera média, score médio e passageiros sem PT dos arquivos de saída.
+CLASSE JAVA USADA
+-----------------
+``org.matsim.project.MatsimModelImplementation`` (``EvalConfig.main_class``). É a única que adiciona o
+módulo STM, registra o ``STMStrategy`` (o config o referencia: sem ele o MATSim aborta) e liga o
+``OptimizationMetricsWriter`` que grava o fitness.json. ``RunMatsimWithoutApplication`` e
+``RunMatsimFromExamplesUtils`` não fazem nada disso (e a 2ª carrega um cenário de exemplo).
+
+CONTRATO DO fitness.json (schema 2)
+-----------------------------------
+    {"schema": 2,
+     "objectives":  {"avg_wait_time": <min>, "vehicle_distance": <km>},
+     "constraints": {"avg_score": ..., "coverage": ..., "max_load_ratio": ...,
+                     "active_routes": ..., "max_headway": ...},
+     "counts":      {"n_agents": ..., "pt_users": ..., "n_boardings": ...}}
+Sem ``schema`` >= 2 o avaliador RECUSA o arquivo (a espera do schema 1 era um proxy, não
+uma medida), a não ser com ``EvalConfig.allow_legacy=True`` (só para testar o encanamento).
+
+USO
+---
+    base = Baseline("scenario/schedule.xml", "scenario/vehicles.xml")
+    lengths = load_link_lengths("scenario/link_lengths.csv")
+    cfg = EvalConfig(classpath=[".../matsim.jar", ".../seu-projeto.jar"], last_iteration=10,
+                     baseline_seeds=(1, 2, 3), extra_params={"STM.stmInfoDir": "/abs/stm_info"})
+    ev = Evaluator(base, lengths, "scenario/config.xml", "scenario/network.xml.gz",
+                   "scenario/plans.xml", runs_dir="runs", cfg=cfg)
+    ev.calibrate()                         # simula a baseline regularizada (cacheada em disco)
+    r = ev.evaluate(y, n)                  # r.f = (Z1, Z2); r.g, r.cv, r.feasible
+    rs = ev.evaluate_many(pop, workers=4)  # população; fenótipos repetidos simulam uma vez
+    ev.n_min                               # limite inferior de n por gene (para o reparo)
+
+CONVENÇÕES
+----------
+* g_i <= 0  => restrição i satisfeita; g_i é normalizada (adimensional).
+* CV = sum(max(0, g_i)); ``feasible`` = CV == 0.
+* Indivíduo que viola restrição ESTÁTICA não é simulado (``status="static_infeasible"``);
+  ruim de mais para valer a simulação, e a seleção só olha o CV dele.
+* Falha do MATSim (código != 0, timeout, sem fitness.json) -> ``status="failed"``, CV alto,
+  sem derrubar o GA. Erros SISTEMÁTICOS (java ausente, JSON inválido, schema antigo, STM sem
+  dados, falhas demais seguidas) levantam ``EvaluationError``: melhor parar do que otimizar lixo.
 """
+import collections
 import csv
+import gzip
+import hashlib
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import threading
+import time
+import warnings
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import Optional
 
+import numpy as np
 from lxml import etree
 
+from decoder import decode, plan
+from individual import Individual
 from individual import phenotype_key          # noqa: F401  (reexportada de propósito)
 
 PARSER = etree.XMLParser(load_dtd=False, no_network=True, huge_tree=True)
 CFG_DOCTYPE = '<!DOCTYPE config SYSTEM "http://www.matsim.org/files/dtd/config_v2.dtd">'
 
 
+# =====================================================================================
+# Camada 1: config por indivíduo e Z2 (exatos, sem simular)
+# =====================================================================================
 def write_config(template, run_dir, network, plans, seed=4711, last_iteration=None, threads=None,
-                 overwrite_files=None):
+                 overwrite_files=None, extra=None, out=None):
     """Cria ``run_dir/config.xml`` copiando o config do usuário e trocando só o necessário.
 
     Troca (com caminhos ABSOLUTOS, para o MATSim rodar de qualquer pasta):
@@ -31,16 +102,21 @@ def write_config(template, run_dir, network, plans, seed=4711, last_iteration=No
       controller.outputDirectory                 -> run_dir/output
       network.inputNetworkFile, plans.inputPlansFile
       global.randomSeed (e opcionalmente lastIteration, numberOfThreads)
-    Os OUTROS parâmetros terminados em ``File`` com caminho relativo (ex.:
-    ``inputPersonAttributesFile``) são convertidos em absolutos, resolvidos a partir da
-    pasta do template (é assim que o MATSim os lê). Sem isso quebrariam, porque o config
-    gerado mora em ``run_dir``. Tudo o mais (scoring, STMStrategy, módulo STM...) é
+    Os OUTROS parâmetros terminados em ``File`` ou ``Dir`` com caminho relativo (ex.:
+    ``inputPersonAttributesFile``, ``stmInfoDir``) são convertidos em absolutos, resolvidos a
+    partir da pasta do template (é assim que o MATSim os lê). Sem isso quebrariam, porque o
+    config gerado mora em ``run_dir``. Tudo o mais (scoring, STMStrategy, módulo STM...) é
     preservado como está.
 
+    ``extra`` (opcional): ``{(módulo, parâmetro): valor}`` aplicado POR ÚLTIMO; cria o módulo e
+    o parâmetro se não existirem no template (útil para ``("STM", "stmInfoDir")`` quando o
+    template usa o padrão do código Java).
+
+    ``out`` (opcional): onde gravar o config (padrão ``run_dir/config.xml``).
+
     ``overwrite_files`` (opcional): valor de ``controller.overwriteFiles``
-    (``failIfDirectoryExists`` | ``overwriteExistingFiles`` | ``deleteDirectoryIfExists``);
-    use ``"deleteDirectoryIfExists"`` para poder reexecutar um indivíduo na mesma pasta.
-    Confira o nome do parâmetro na sua versão do MATSim; se ele não existir no template, é criado.
+    (``failIfDirectoryExists`` | ``overwriteExistingFiles`` | ``deleteDirectoryIfExists``).
+    O seu ``prepareConfig`` em Java já força ``deleteDirectoryIfExists``, então aqui é redundante.
 
     Levanta KeyError se algum parâmetro esperado não existir no config.
     """
@@ -65,15 +141,24 @@ def write_config(template, run_dir, network, plans, seed=4711, last_iteration=No
             raise KeyError(f"{mod}.{name} não existe no config")
         p.set("value", val)
 
-    # demais arquivos do template: relativo ao config ORIGINAL -> absoluto
+    # demais arquivos/pastas do template: relativo ao config ORIGINAL -> absoluto
     for p in tree.iter("param"):
         name, val = p.get("name", ""), p.get("value")
         mod = (p.xpath("ancestor::module[1]/@name") or [""])[0]
-        if (mod, name) in want or not name.endswith("File") or not val:
+        if (mod, name) in want or not name.endswith(("File", "Dir")) or not val:
             continue
         if val.strip().lower() in ("null", "none") or "://" in val or Path(val).is_absolute():
             continue
         p.set("value", str((tdir / val).resolve()))
+
+    for (mod, name), val in (extra or {}).items():
+        m = tree.find(f"./module[@name='{mod}']")
+        if m is None:
+            m = etree.SubElement(tree.getroot(), "module", name=mod)
+        p = m.find(f"param[@name='{name}']")
+        if p is None:
+            p = etree.SubElement(m, "param", name=name)
+        p.set("value", str(val))
 
     if overwrite_files is not None:
         ctrl = tree.find("./module[@name='controller']")
@@ -82,7 +167,7 @@ def write_config(template, run_dir, network, plans, seed=4711, last_iteration=No
             p = etree.SubElement(ctrl, "param", name="overwriteFiles")
         p.set("value", overwrite_files)
 
-    out = run_dir / "config.xml"
+    out = Path(out) if out is not None else run_dir / "config.xml"
     tree.write(str(out), pretty_print=True, xml_declaration=True, encoding="UTF-8", doctype=CFG_DOCTYPE)
     return out
 
@@ -128,3 +213,600 @@ def fleet_km(base, deps, lengths, route_m=None):
     if route_m is None:
         route_m = route_lengths_m(base, lengths, {(x["l"], x["dir"]) for x in deps})
     return sum(route_m[(x["l"], x["dir"])] for x in deps) / 1000.0
+
+
+def headways(base, deps):
+    """{(l, h): headway em segundos} das partidas decodificadas.
+
+    Para cada (linha, sentido, faixa) é o maior intervalo entre partidas consecutivas; por
+    (l, h) vale o pior sentido. Com UMA só partida na faixa não há intervalo: usa-se a janela
+    de serviço ``base.window[(l, h)][1]`` (o "período" da faixa). Medir nas partidas (e não pela
+    fórmula W / nº de partidas) faz a restrição refletir exatamente o que o MATSim recebe.
+    """
+    by = collections.defaultdict(list)
+    for d in deps:
+        by[(d["l"], d["h"], d["dir"])].append(d["dep"])
+    out = {}
+    for (l, h, _), ts in by.items():
+        ts.sort()
+        v = max(b - a for a, b in zip(ts, ts[1:])) if len(ts) > 1 else base.window[(l, h)][1]
+        out[(l, h)] = max(out.get((l, h), 0.0), v)
+    return out
+
+
+# =====================================================================================
+# Configuração do avaliador
+# =====================================================================================
+@dataclass
+class EvalConfig:
+    """Parâmetros do avaliador. Os padrões das restrições vêm da baseline real
+    (7 linhas, 3 faixas, headway de 4,8 a 79 min); todos são decisões de projeto."""
+    # ---- restrições
+    r_min: Optional[int] = None          # None -> ceil(0.5 * L)  (7 linhas -> 4)
+    r_max: Optional[int] = None          # None -> L (y é binário: não dá para passar disso)
+    headway_max_s: Optional[float] = None    # escalar fixo; None -> regra relativa abaixo
+    headway_factor: float = 2.0          # limite por (l, h) = max(hw_base, min(fator*hw_base, cap))
+    headway_cap_s: float = 3600.0        # ... e a baseline sempre cabe (linha 0117 já tem 79 min)
+    score_tol: float = 0.05              # AvgScore >= base - tol*|base|  (vale com base negativa)
+    coverage_min: float = 0.95           # usuários de PT atendidos / os da baseline
+    load_max: float = 1.0                # carga/capacidade (inerte: o QSim já limita o embarque)
+    # ---- simulação
+    seed: int = 4711
+    baseline_seeds: tuple = (4711,)      # use 3-5 para a baseline ser menos ruidosa
+    last_iteration: Optional[int] = None     # None -> o do template (10)
+    threads: Optional[int] = None            # global.numberOfThreads; None -> o do template (4)
+    timeout_s: float = 3 * 3600
+    java: str = "java"
+    jvm_args: tuple = ("-Xmx8g",)
+    classpath: object = ""               # str ou lista: MATSim + seu projeto compilado
+    main_class: str = "org.matsim.project.MatsimModelImplementation"
+    extra_params: dict = field(default_factory=dict)   # {"STM.stmInfoDir": "/abs/stm_info"}
+    require_stm_info: bool = True        # falha se o log disser n_routes=0 / loading=0
+    metrics_source: str = "events"       # "events" (Z1/cobertura pelos eventos) | "fitness_json" (schema 2)
+    config_beside_template: bool = True  # roda com o config NA PASTA DO TEMPLATE (pastas relativas do
+                                         # STM, como stmInfoDir, resolvem como nas suas rodadas manuais)
+    # ---- comportamento
+    skip_sim_if_static_infeasible: bool = True
+    z1_penalty_factor: float = 3.0       # Z1 de quem não foi medido = fator * Z1 da baseline
+    failure_cv: float = 1.0              # g_score = g_coverage = failure_cv quando o MATSim falha
+    max_consecutive_failures: int = 5
+    cleanup: bool = True                 # apaga ITERS/ e output_*.xml.gz depois de ler
+    allow_legacy: bool = False           # aceita fitness.json schema 1 (Z1 proxy!)
+
+
+G_KEYS = ("R_min", "R_max", "headway", "score", "coverage", "load")
+
+
+class EvaluationError(RuntimeError):
+    """Erro SISTEMÁTICO: repetir não adianta; o avaliador para em vez de gerar resultados lixo."""
+
+
+class MatsimFailed(RuntimeError):
+    """Falha DESTE indivíduo (código != 0, timeout, sem fitness.json): vira status='failed'."""
+
+
+def headway_limits(hw0, cfg):
+    """{(l, h): limite de headway (s)}. Escalar fixo se ``headway_max_s``; senão relativo à baseline."""
+    if cfg.headway_max_s is not None:
+        return {k: float(cfg.headway_max_s) for k in hw0}
+    return {k: max(v, min(cfg.headway_factor * v, cfg.headway_cap_s)) for k, v in hw0.items()}
+
+
+# =====================================================================================
+# Camada 2: rodar o MATSim e ler as saídas
+# =====================================================================================
+def build_command(cfg, config_path):
+    cp = cfg.classpath if isinstance(cfg.classpath, str) else os.pathsep.join(map(str, cfg.classpath))
+    if not cp:
+        raise EvaluationError("EvalConfig.classpath vazio: informe o classpath do MATSim + projeto")
+    return [cfg.java, *cfg.jvm_args, "-cp", cp, cfg.main_class, "--config", str(config_path)]
+
+
+class JavaRunner:
+    """Roda ``java -cp ... MatsimModelImplementation --config <run_dir>/config.xml``."""
+
+    def __init__(self, cfg):
+        self.cfg = cfg
+
+    def __call__(self, config_path, run_dir):
+        cmd = build_command(self.cfg, config_path)
+        log = Path(run_dir) / "matsim.log"
+        with open(log, "wb") as fh:
+            try:
+                p = subprocess.run(cmd, stdout=fh, stderr=subprocess.STDOUT, cwd=str(run_dir),
+                                   timeout=self.cfg.timeout_s)
+            except subprocess.TimeoutExpired as e:
+                raise MatsimFailed(f"timeout de {self.cfg.timeout_s:.0f}s") from e
+            except FileNotFoundError as e:
+                raise EvaluationError(f"executável não encontrado: {cmd[0]}") from e
+        if p.returncode != 0:
+            raise MatsimFailed(f"MATSim terminou com código {p.returncode}; veja {log}")
+
+
+def read_score_stats(out_dir):
+    """Score médio EXECUTADO da última iteração, lido do ``scorestats.csv`` (None se ilegível).
+
+    Detecta o separador (; , ou tab) e a coluna pelo cabeçalho (``avg_executed``); sem cabeçalho
+    reconhecível usa a coluna 1. Não depende do índice fixo do Java.
+    """
+    p = Path(out_dir) / "scorestats.csv"
+    if not p.exists():
+        return None
+    lines = [l for l in p.read_text(errors="replace").splitlines() if l.strip()]
+    if len(lines) < 2:
+        return None
+    delim = max(";\t,", key=lines[0].count)
+    cols = [c.strip().lower().replace(".", "").replace(" ", "_") for c in lines[0].split(delim)]
+    idx = next((i for i, c in enumerate(cols) if "executed" in c), 1)
+    try:
+        val = lines[-1].split(delim)[idx].strip()
+        return float(val if delim == "," else val.replace(",", "."))
+    except (IndexError, ValueError):
+        return None
+
+
+_COMMA_NUM = re.compile(r"(?<![\w.])(-?\d+),(\d{4})(?!\d)")        # só o formato %.4f do Java
+
+
+def read_fitness(out_dir, cfg):
+    """Lê ``out_dir/fitness.json`` -> dict de métricas da SIMULAÇÃO (ver contrato no docstring)."""
+    f = Path(out_dir) / "fitness.json"
+    if not f.exists():
+        raise MatsimFailed(f"{f} não foi gerado (o notifyShutdown do Java falhou?)")
+    text = f.read_text()
+    try:
+        raw = json.loads(text)
+    except json.JSONDecodeError as e:
+        hint = (f"{f} não é JSON válido ({e}). Se há números como 12,3456, o String.format do Java usou "
+                "a vírgula decimal do idioma do sistema: use String.format(Locale.ROOT, ...)")
+        if not cfg.allow_legacy:
+            raise EvaluationError(hint) from e
+        try:                                  # legado: %.4f em pt-BR -> 12,3456
+            raw = json.loads(_COMMA_NUM.sub(r"\1.\2", text))
+        except json.JSONDecodeError:
+            raise EvaluationError(hint) from e
+        warnings.warn("fitness.json com vírgula decimal (Locale do sistema): corrigido só por allow_legacy")
+    schema = int(raw.get("schema", 1))
+    if schema < 2 and not cfg.allow_legacy:
+        raise EvaluationError(
+            "fitness.json schema 1: a espera é um proxy (maxHeadway/120), a cobertura é sempre 1 e o "
+            "baseline_score é fixo. Atualize o Java (schema 2) ou use allow_legacy=True só para testes.")
+    obj, con, cnt = raw.get("objectives", {}), raw.get("constraints", {}), raw.get("counts", {})
+    try:
+        sim = dict(
+            schema=schema,
+            avg_wait=float(obj["avg_wait_time"]),                # minutos
+            vehicle_km_java=float(obj["vehicle_distance"]),
+            avg_score_java=float(con["avg_score"]),
+            max_load_ratio=float(con.get("max_load_ratio", 0.0)),
+            active_routes_java=int(con.get("active_routes", -1)),
+            max_headway_java=float(con.get("max_headway", -1.0)),
+        )
+        if schema >= 2:
+            sim.update(n_agents=int(cnt["n_agents"]), pt_users=int(cnt["pt_users"]),
+                       n_boardings=int(cnt["n_boardings"]))
+        else:
+            warnings.warn("fitness.json schema 1: Z1 e cobertura NÃO são medidas (allow_legacy)")
+            sim.update(n_agents=1, pt_users=float(con.get("coverage", 1.0)), n_boardings=1, legacy=True)
+    except KeyError as e:
+        raise EvaluationError(f"{f}: campo ausente {e}") from e
+    stats = read_score_stats(out_dir)
+    sim["avg_score"] = stats if stats is not None else sim["avg_score_java"]
+    sim["score_source"] = "scorestats.csv" if stats is not None else "fitness.json"
+    return sim
+
+
+_STM_RE = re.compile(r"\[STM_INFO\] seed: n_routes=(\d+) paradas, loading=(\d+) paradas")
+
+
+def check_stm_log(log_path):
+    """O StmDataProvider ENGOLE erros de leitura (só imprime) e segue com dados vazios, o que
+    muda o comportamento do STMStrategy sem ninguém perceber. Aqui isso vira erro."""
+    p = Path(log_path)
+    if not p.exists():
+        return
+    with open(p, "rb") as fh:
+        text = fh.read(2_000_000).decode("utf-8", "replace")
+    m = _STM_RE.search(text)
+    if m and (int(m.group(1)) == 0 or int(m.group(2)) == 0):
+        raise EvaluationError(
+            f"StmDataProvider carregou n_routes={m.group(1)}, loading={m.group(2)} ({p}). "
+            "Provável stmInfoDir relativo resolvido a partir de run_dir: passe-o em "
+            "EvalConfig.extra_params={'STM.stmInfoDir': '/caminho/absoluto'}.")
+
+
+def _free(el):
+    """Libera ``el`` e os irmãos anteriores (memória constante em arquivos grandes)."""
+    el.clear()
+    parent = el.getparent()
+    if parent is not None:
+        while el.getprevious() is not None:
+            del parent[0]
+
+
+def _open(path):
+    return gzip.open(path, "rb") if str(path).endswith(".gz") else open(path, "rb")
+
+
+def count_agents(plans_path):
+    """Nº de ``<person>`` no arquivo de plans (.xml ou .xml.gz), em streaming."""
+    n = 0
+    with _open(plans_path) as f:
+        for _, el in etree.iterparse(f, events=("end",), tag="person", load_dtd=False,
+                                     no_network=True, huge_tree=True):
+            n += 1
+            _free(el)
+    return n
+
+
+def find_events(out_dir):
+    """Arquivo de eventos da ÚLTIMA iteração: ``output_events.xml[.gz]`` ou o maior ``ITERS/it.N``."""
+    out = Path(out_dir)
+    for name in ("output_events.xml.gz", "output_events.xml"):
+        if (out / name).exists():
+            return out / name
+    its = sorted(out.glob("ITERS/it.*/*.events.xml*"), key=lambda p: int(p.parent.name.split(".")[1]))
+    if its:
+        return its[-1]
+    raise EvaluationError(f"nenhum arquivo de eventos em {out}: confira controller.eventsFileFormat=xml "
+                          "e controller.writeEventsInterval no config")
+
+
+def events_metrics(out_dir):
+    """Espera e embarques medidos nos EVENTOS (última iteração).
+
+    Espera de um embarque = ``PersonEntersVehicle`` - ``waitingForPt`` da mesma pessoa. Motoristas
+    não têm ``waitingForPt`` (ignorados). Quem espera e nunca embarca fica de fora da espera média e
+    dos usuários (a perda aparece na cobertura). Devolve wait_s (soma), boardings, pt_users, file.
+    """
+    path = find_events(out_dir)
+    waiting, users, total, boardings, seen = {}, set(), 0.0, 0, 0
+    with _open(path) as f:
+        for _, el in etree.iterparse(f, events=("end",), tag="event", load_dtd=False,
+                                     no_network=True, huge_tree=True):
+            seen += 1
+            kind = el.get("type")
+            if kind == "waitingForPt":
+                waiting[el.get("agent") or el.get("person")] = float(el.get("time"))
+            elif kind == "PersonEntersVehicle":
+                who = el.get("person")
+                t0 = waiting.pop(who, None)
+                if t0 is not None:
+                    total += float(el.get("time")) - t0
+                    boardings += 1
+                    users.add(who)
+            _free(el)
+    if seen == 0:
+        raise EvaluationError(f"{path} não tem <event> (formato de eventos não é XML?)")
+    return dict(wait_s=total, boardings=boardings, pt_users=len(users), file=path)
+
+
+def _optional_fitness(out_dir):
+    """Conferências do ``fitness.json`` do Java (qualquer versão; aceita vírgula decimal); {} se ausente/ilegível."""
+    f = Path(out_dir) / "fitness.json"
+    if not f.exists():
+        return {}
+    try:
+        text = f.read_text()
+        try:
+            raw = json.loads(text)
+        except json.JSONDecodeError:
+            raw = json.loads(_COMMA_NUM.sub(r"\1.\2", text))
+        obj, con = raw.get("objectives", {}), raw.get("constraints", {})
+        return dict(vehicle_km=float(obj["vehicle_distance"]), avg_score=float(con["avg_score"]),
+                    active_routes=int(con.get("active_routes", -1)), max_headway=float(con.get("max_headway", -1.0)))
+    except (KeyError, TypeError, ValueError):
+        return {}
+
+
+def read_sim_metrics(out_dir, n_agents):
+    """Modo ``events``: mesmas chaves de ``read_fitness``, sem depender do Java novo."""
+    em = events_metrics(out_dir)
+    score = read_score_stats(out_dir)
+    if score is None:
+        raise EvaluationError(f"{out_dir}/scorestats.csv ausente ou ilegível")
+    opt = _optional_fitness(out_dir)
+    return dict(schema="events",
+                avg_wait=(em["wait_s"] / em["boardings"] / 60.0) if em["boardings"] else 0.0,   # minutos
+                vehicle_km_java=opt.get("vehicle_km"), avg_score_java=opt.get("avg_score"),
+                max_load_ratio=0.0, active_routes_java=opt.get("active_routes", -1),
+                max_headway_java=opt.get("max_headway", -1.0),
+                n_agents=int(n_agents), pt_users=em["pt_users"], n_boardings=em["boardings"],
+                avg_score=score, score_source="scorestats.csv", events_file=Path(em["file"]).name)
+
+
+def _cleanup(out_dir):
+    out = Path(out_dir)
+    shutil.rmtree(out / "ITERS", ignore_errors=True)
+    for f in out.glob("output_*.xml.gz"):
+        f.unlink(missing_ok=True)
+
+
+# =====================================================================================
+# Camada 3: avaliação completa
+# =====================================================================================
+@dataclass
+class EvalResult:
+    key: str
+    status: str                  # ok | cached | static_infeasible | failed
+    seed: int
+    f: tuple                     # (Z1 espera média [min], Z2 distância da frota [km])
+    g: dict                      # g_i <= 0 satisfeita (chaves G_KEYS)
+    cv: float
+    feasible: bool
+    measured: bool               # Z1 veio do MATSim (False: Z1 é penalidade; não treine nele)
+    metrics: dict = field(default_factory=dict)
+    runtime_s: float = 0.0
+    error: Optional[str] = None
+
+    def g_vector(self):
+        return [self.g[k] for k in G_KEYS]
+
+    def to_dict(self):
+        return asdict(self)
+
+
+class Evaluator:
+    """Avalia indivíduos (y, n) neste cenário. Chame ``calibrate()`` uma vez antes de ``evaluate``.
+
+    ``runner(config_path, run_dir)``: injetável (testes usam um falso; o padrão é ``JavaRunner``).
+    ``lengths``: {link_id: metros} (``load_link_lengths``). Cache em disco: ``runs_dir/<chave>/``;
+    um indivíduo está "pronto" quando existe ``result.json`` (escrito por último, atomicamente).
+    """
+
+    def __init__(self, base, lengths, template, network, plans, runs_dir="runs", cfg=None, runner=None):
+        self.base, self.lengths = base, lengths
+        self.cfg = cfg or EvalConfig()
+        self.template, self.network, self.plans = Path(template), Path(network), Path(plans)
+        self.runs_dir = Path(runs_dir)
+        self.runs_dir.mkdir(parents=True, exist_ok=True)
+        self.runner = runner or JavaRunner(self.cfg)
+        self.route_m = route_lengths_m(base, lengths)
+        self.y0, self.n0 = base.encode_baseline()
+        self.hw0 = headways(base, plan(base, self.y0, self.n0)[0])
+        self.hw_lim = headway_limits(self.hw0, self.cfg)
+        self.r_min = self.cfg.r_min if self.cfg.r_min is not None else math.ceil(0.5 * base.L)
+        self.r_max = self.cfg.r_max if self.cfg.r_max is not None else base.L
+        if self.cfg.metrics_source not in ("events", "fitness_json"):
+            raise ValueError("metrics_source deve ser 'events' ou 'fitness_json'")
+        self.n_agents = count_agents(self.plans) if self.cfg.metrics_source == "events" else None
+        self.n_min = self._headway_n_min()
+        self.tag = f"{base.fingerprint}-{self._sim_fingerprint()}"
+        self.ref = None
+        self._glock = threading.Lock()
+        self._locks = {}
+        self._fails = 0
+
+    # ------------------------------------------------------------------ utilidades
+    def _sim_fingerprint(self):
+        """Tudo que muda o resultado do MATSim e não está no fenótipo: config, rede, plans, iterações."""
+        h = hashlib.md5()
+        for p in (self.template, self.network, self.plans):
+            with open(p, "rb") as f:
+                for chunk in iter(lambda: f.read(1 << 20), b""):
+                    h.update(chunk)
+        h.update(repr((self.cfg.last_iteration, sorted(self.cfg.extra_params.items()))).encode())
+        return h.hexdigest()[:12]
+
+    def _headway_n_min(self):
+        """Matriz (L, H): menor n de cada gene que respeita o headway máximo (1 onde não há serviço).
+
+        O headway de (l, h) só depende de n[l, h], então cada gene é testado isolado (só a linha l
+        ativa). Use no REPARO e na inicialização: ``n = np.maximum(n, ev.n_min)`` torna a restrição
+        de headway satisfeita por construção (sem isso, só ~5% dos indivíduos aleatórios passam).
+        """
+        base, nm = self.base, np.ones((self.base.L, self.base.H), int)
+        n0 = np.where(base.mask, base.n_base, 1).astype(int)
+        for l in range(base.L):
+            yy = np.zeros(base.L, int)
+            yy[l] = 1
+            for h in range(base.H):
+                if not base.mask[l, h]:
+                    continue
+                for k in range(1, int(base.n_max[l]) + 1):
+                    nn = n0.copy()
+                    nn[l, h] = k
+                    if headways(base, plan(base, yy, nn)[0])[(l, h)] <= self.hw_lim[(l, h)] + 1e-6:
+                        nm[l, h] = k
+                        break
+                else:
+                    raise EvaluationError(
+                        f"headway máximo de {self.hw_lim[(l, h)]:.0f}s é inatingível na linha {base.lines[l]}, "
+                        f"faixa {h}, mesmo com n_max={base.n_max[l]}: aumente headway_max_s/headway_factor")
+        return nm
+
+    def key(self, y, n, seed=None):
+        seed = self.cfg.seed if seed is None else seed
+        return phenotype_key(y, n, seed, mask=self.base.mask, tag=self.tag)
+
+    def _lock_for(self, key):
+        with self._glock:
+            return self._locks.setdefault(key, threading.Lock())
+
+    @staticmethod
+    def _atomic_json(path, obj):
+        tmp = Path(str(path) + ".tmp")
+        tmp.write_text(json.dumps(obj))
+        os.replace(tmp, path)
+
+    def _last_iteration(self):
+        if self.cfg.last_iteration is not None:
+            return int(self.cfg.last_iteration)
+        p = etree.parse(str(self.template), PARSER).find("./module[@name='controller']/param[@name='lastIteration']")
+        return int(p.get("value"))
+
+    def _extra(self):
+        out = {}
+        if self.cfg.metrics_source == "events":          # garante eventos gravados na ÚLTIMA iteração
+            out[("controller", "writeEventsInterval")] = str(max(1, self._last_iteration()))
+        for k, v in self.cfg.extra_params.items():
+            mod, name = k.split(".", 1)
+            out[(mod, name)] = v
+        return out
+
+    # ------------------------------------------------------------------ camada estática
+    def static(self, y, n):
+        """Métricas exatas do fenótipo: Z2, nº de linhas ativas, headways, ciclos inviáveis."""
+        deps, warn = plan(self.base, y, n)
+        hw = headways(self.base, deps)
+        return dict(z2_km=fleet_km(self.base, deps, self.lengths, self.route_m),
+                    r_active=int(np.count_nonzero(y)), headway_s=hw,
+                    headway_max_s=max(hw.values()) if hw else 0.0,
+                    n_departures=len(deps), infeasible_cycles=len(warn))
+
+    def static_constraints(self, st):
+        L = self.base.L
+        g = {"R_min": (self.r_min - st["r_active"]) / L, "R_max": (st["r_active"] - self.r_max) / L}
+        ex = [(v - self.hw_lim[k]) / self.hw_lim[k] for k, v in st["headway_s"].items()]
+        g["headway"] = max(ex) if ex else 0.0
+        return g
+
+    # ------------------------------------------------------------------ camada de simulação
+    def simulate(self, y, n, seed):
+        """Roda (ou recupera do cache) o MATSim deste indivíduo. Devolve (sim, rodou_agora)."""
+        key = self.key(y, n, seed)
+        run_dir = self.runs_dir / key
+        with self._lock_for(key):
+            done = run_dir / "result.json"
+            if done.exists():
+                return json.loads(done.read_text())["sim"], False
+            if run_dir.exists():                    # sobra de uma execução interrompida/falha
+                shutil.rmtree(run_dir)
+            run_dir.mkdir(parents=True)
+            t0 = time.time()
+            decode(self.base, y, n, run_dir)
+            beside = (self.template.resolve().parent / f".eval_{key}.xml") if self.cfg.config_beside_template else None
+            cfg_path = write_config(self.template, run_dir, self.network, self.plans, seed=seed,
+                                    last_iteration=self.cfg.last_iteration, threads=self.cfg.threads,
+                                    extra=self._extra(), out=beside)
+            try:
+                self.runner(cfg_path, run_dir)
+            finally:
+                if beside is not None and beside.exists():      # guarda uma cópia na pasta da execução
+                    shutil.copy(beside, run_dir / "config.xml")
+                    beside.unlink()
+            if self.cfg.metrics_source == "events":
+                sim = read_sim_metrics(run_dir / "output", self.n_agents)
+            else:
+                sim = read_fitness(run_dir / "output", self.cfg)
+            if self.cfg.require_stm_info:
+                check_stm_log(run_dir / "matsim.log")
+            sim["runtime_s"] = round(time.time() - t0, 2)
+            self._atomic_json(done, {"key": key, "seed": seed, "tag": self.tag, "sim": sim})
+            self._log_dataset(key, seed, y, n, sim)
+            if self.cfg.cleanup:
+                _cleanup(run_dir / "output")
+            return sim, True
+
+    def _log_dataset(self, key, seed, y, n, sim):
+        """Uma linha por simulação real: o dataset de treino do substituto neural."""
+        y = (np.asarray(y) != 0).astype(int)
+        n_eff = np.where(self.base.mask, y[:, None] * np.asarray(n), 0)
+        line = json.dumps(dict(key=key, seed=seed, y=y.tolist(), n_eff=n_eff.tolist(),
+                               z2_km=self.static(y, n)["z2_km"], sim=sim))
+        with self._glock:
+            with open(self.runs_dir / "dataset.jsonl", "a") as f:
+                f.write(line + "\n")
+
+    # ------------------------------------------------------------------ baseline
+    def calibrate(self, seeds=None):
+        """Roda a baseline REGULARIZADA, ``decode(encode(real))``, e fixa a referência do score,
+        da cobertura e do Z1 (média sobre as sementes). Reaproveita o cache em disco."""
+        seeds = tuple(seeds or self.cfg.baseline_seeds)
+        sims = [self.simulate(self.y0, self.n0, s)[0] for s in seeds]
+        mean = lambda k: float(np.mean([s[k] for s in sims]))      # noqa: E731
+        ref = dict(z1=mean("avg_wait"), score=mean("avg_score"), pt_users=mean("pt_users"),
+                   n_agents=mean("n_agents"), z2_km=self.static(self.y0, self.n0)["z2_km"],
+                   seeds=list(seeds))
+        if ref["pt_users"] <= 0:
+            raise EvaluationError("a baseline não tem usuários de PT: a cobertura relativa não faz sentido")
+        self.ref = ref
+        self._atomic_json(self.runs_dir / "baseline.json", dict(tag=self.tag, **ref))
+        return ref
+
+    def sim_constraints(self, sim):
+        c, ref = self.cfg, self.ref
+        base_s = ref["score"]
+        thr = base_s - c.score_tol * abs(base_s)         # com base < 0, 0.95*base exigiria MELHORAR
+        cov = sim["pt_users"] / ref["pt_users"]
+        return {"score": (thr - sim["avg_score"]) / max(abs(base_s), 1.0),
+                "coverage": (c.coverage_min - cov) / c.coverage_min,
+                "load": sim["max_load_ratio"] - c.load_max}
+
+    # ------------------------------------------------------------------ avaliação
+    def _finish(self, key, status, seed, z1, z2, g, measured, metrics, t0, error=None):
+        full = {k: float(g.get(k, 0.0)) for k in G_KEYS}
+        cv = sum(max(0.0, v) for v in full.values())
+        return EvalResult(key=key, status=status, seed=seed, f=(float(z1), float(z2)), g=full, cv=cv,
+                          feasible=cv <= 1e-9, measured=measured, metrics=metrics,
+                          runtime_s=round(time.time() - t0, 3), error=error)
+
+    def evaluate(self, y, n, seed=None):
+        """Avalia UM genótipo (y, n) -> ``EvalResult``. Linhas desativadas e genes dormentes são
+        tratados pelo decodificador e pela chave de cache."""
+        if self.ref is None:
+            raise EvaluationError("chame calibrate() antes de evaluate()")
+        seed = self.cfg.seed if seed is None else seed
+        t0 = time.time()
+        y = np.asarray(y).astype(int)
+        n = np.asarray(n).astype(int)
+        Individual(y, n).validate(n_max=self.base.n_max, r_min=0, r_max=self.base.L)
+        key = self.key(y, n, seed)
+        st = self.static(y, n)
+        g = self.static_constraints(st)
+        metrics = {k: v for k, v in st.items() if k != "headway_s"}
+        z1_pen = self.cfg.z1_penalty_factor * self.ref["z1"]
+        if self.cfg.skip_sim_if_static_infeasible and any(v > 0 for v in g.values()):
+            return self._finish(key, "static_infeasible", seed, z1_pen, st["z2_km"], g, False, metrics, t0)
+        try:
+            sim, fresh = self.simulate(y, n, seed)
+        except MatsimFailed as e:
+            with self._glock:
+                self._fails += 1
+                if self._fails >= self.cfg.max_consecutive_failures:
+                    raise EvaluationError(f"{self._fails} falhas seguidas do MATSim; último erro: {e}") from e
+            g.update(score=self.cfg.failure_cv, coverage=self.cfg.failure_cv)
+            return self._finish(key, "failed", seed, z1_pen, st["z2_km"], g, False, metrics, t0, error=str(e))
+        if fresh:
+            with self._glock:
+                self._fails = 0
+        g.update(self.sim_constraints(sim))
+        measured = sim["n_boardings"] > 0
+        metrics.update({k: sim[k] for k in ("avg_wait", "avg_score", "pt_users", "n_agents", "n_boardings",
+                                            "max_load_ratio")})
+        metrics["coverage"] = sim["pt_users"] / self.ref["pt_users"]
+        if sim.get("vehicle_km_java") is not None:                        # conferência: Python - Java =
+            metrics["z2_km_java"] = sim["vehicle_km_java"]                # ~ soma do 1º link de cada partida
+            metrics["z2_gap_km"] = st["z2_km"] - sim["vehicle_km_java"]
+        metrics["score_source"] = sim["score_source"]
+        return self._finish(key, "ok" if fresh else "cached", seed, sim["avg_wait"] if measured else z1_pen,
+                            st["z2_km"], g, measured, metrics, t0)
+
+    @staticmethod
+    def _yn(ind):
+        return (ind.y, ind.n) if hasattr(ind, "y") else (ind[0], ind[1])
+
+    def evaluate_many(self, pop, workers=1, seed=None):
+        """Avalia uma população (lista de ``Individual`` ou de (y, n)). Indivíduos com a mesma chave
+        (mesmo fenótipo) são simulados UMA vez; a ordem do resultado é a da entrada.
+        ``workers`` > 1: threads (cada uma só espera um subprocesso Java); ajuste ``cfg.threads``
+        e ``-Xmx`` para não estourar CPU/memória."""
+        seed = self.cfg.seed if seed is None else seed
+        items = [self._yn(p) for p in pop]
+        keys = [self.key(np.asarray(y).astype(int), np.asarray(n).astype(int), seed) for y, n in items]
+        uniq = {}
+        for k, yn in zip(keys, items):
+            uniq.setdefault(k, yn)
+        if workers <= 1:
+            res = {k: self.evaluate(*yn, seed=seed) for k, yn in uniq.items()}
+        else:
+            with ThreadPoolExecutor(workers) as ex:
+                futs = {k: ex.submit(self.evaluate, *yn, seed) for k, yn in uniq.items()}
+                res = {k: f.result() for k, f in futs.items()}
+        return [res[k] for k in keys]
+
+    def evaluate_vector(self, v, seed=None):
+        """Para o pymoo: vetor plano (``Individual.to_vector``) -> (F, G) com G no formato g <= 0."""
+        ind = Individual.from_vector(v, self.base.L, self.base.H)
+        r = self.evaluate(ind.y, ind.n, seed)
+        return list(r.f), r.g_vector()
