@@ -52,7 +52,11 @@ class SearchSpace:
 
 
 def _rng(r):
-    return r if isinstance(r, np.random.Generator) else np.random.default_rng(r)
+    if isinstance(r, np.random.Generator):
+        return r
+    if isinstance(r, np.random.RandomState):
+        return np.random.default_rng(int(r.randint(0, 2**32 - 1)))
+    return np.random.default_rng(r)
 
 
 # ======================================================================================= reparo
@@ -145,9 +149,9 @@ def reproduce(sp, a, b, rng, pm=0.2, pc=0.9, probs=MUT_PROBS):
 def init_population(sp, size, rng, light_frac=0.3, max_light=3, sigma=0.35, p_active=0.9):
     """População inicial reparada. O 1º indivíduo é a BASELINE.
 
-    * ``light_frac`` dos demais: a baseline com 1..``max_light`` mutações (vizinhança próxima, onde a
+    - ``light_frac`` dos demais: a baseline com 1..``max_light`` mutações (vizinhança próxima, onde a
       cobertura e o score tendem a ser viáveis);
-    * o resto: n = n_base * lognormal(0, sigma) (centrado na baseline, não uniforme) e cada linha
+    - o resto: n = n_base * lognormal(0, sigma) (centrado na baseline, não uniforme) e cada linha
       ativa com prob. ``p_active``.
     Sortear n uniformemente em [1, n_max] deixa só ~5% estaticamente viáveis e quase nada viável
     na simulação; por isso a amostragem é ao redor da baseline.
