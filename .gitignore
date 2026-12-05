@@ -225,3 +225,4 @@ __marimo__/
 runs/
 matsim_bin/
 runs_mock/
+runs*/
