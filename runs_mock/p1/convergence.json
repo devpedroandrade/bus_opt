@@ -1,0 +1,1709 @@
+{
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "iterations": 30,
+ "variants": [
+  "as_is",
+  "cut80"
+ ],
+ "analysis": {
+  "as_is": {
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "n_iterations": 31,
+   "metrics": {
+    "z1": {
+     "by_window": {
+      "1": {
+       "mean": 2.1327962962963,
+       "between_sd": 0.28522231059456893
+      },
+      "3": {
+       "mean": 2.2990246913580266,
+       "between_sd": 0.22560954344864806
+      },
+      "5": {
+       "mean": 2.3798592592592605,
+       "between_sd": 0.26287132686087367
+      }
+     },
+     "within_sd_tail": 0.26243010118729077,
+     "rho": 0.9200896684422549,
+     "stabilization_it": 25.5,
+     "n_not_stable": 1,
+     "first_it_mean": 2.36588888888889,
+     "last_it_mean": 2.1327962962963
+    },
+    "score": {
+     "by_window": {
+      "1": {
+       "mean": -9.9943,
+       "between_sd": 0.3484228896039988
+      },
+      "3": {
+       "mean": -9.953533333333333,
+       "between_sd": 0.32738529288897467
+      },
+      "5": {
+       "mean": -10.077913333333333,
+       "between_sd": 0.32077836855581976
+      }
+     },
+     "within_sd_tail": 0.37908517188676266,
+     "rho": 1.0880030652337829,
+     "stabilization_it": 10.0,
+     "n_not_stable": 0,
+     "first_it_mean": -10.053866666666666,
+     "last_it_mean": -9.9943
+    },
+    "users": {
+     "by_window": {
+      "1": {
+       "mean": 30.0,
+       "between_sd": 0.0
+      },
+      "3": {
+       "mean": 30.0,
+       "between_sd": 0.0
+      },
+      "5": {
+       "mean": 30.0,
+       "between_sd": 0.0
+      }
+     },
+     "within_sd_tail": 0.0,
+     "rho": null,
+     "stabilization_it": 2.0,
+     "n_not_stable": 0,
+     "first_it_mean": 30.0,
+     "last_it_mean": 30.0
+    }
+   }
+  },
+  "cut80": {
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "n_iterations": 31,
+   "metrics": {
+    "z1": {
+     "by_window": {
+      "1": {
+       "mean": 2.2465555555555556,
+       "between_sd": 0.1763845318796951
+      },
+      "3": {
+       "mean": 2.3364753086419743,
+       "between_sd": 0.16409945599732625
+      },
+      "5": {
+       "mean": 2.315666666666667,
+       "between_sd": 0.22455275082090265
+      }
+     },
+     "within_sd_tail": 0.2095986437922935,
+     "rho": 1.1883051283388752,
+     "stabilization_it": 23.5,
+     "n_not_stable": 1,
+     "first_it_mean": 2.36588888888889,
+     "last_it_mean": 2.2465555555555556
+    },
+    "score": {
+     "by_window": {
+      "1": {
+       "mean": -10.0224,
+       "between_sd": 0.5144728272707904
+      },
+      "3": {
+       "mean": -10.042366666666666,
+       "between_sd": 0.27011623629672865
+      },
+      "5": {
+       "mean": -10.023406666666666,
+       "between_sd": 0.2219748060779272
+      }
+     },
+     "within_sd_tail": 0.33003680852156075,
+     "rho": 0.6415048395701711,
+     "stabilization_it": 2.0,
+     "n_not_stable": 0,
+     "first_it_mean": -10.053866666666666,
+     "last_it_mean": -10.0224
+    },
+    "users": {
+     "by_window": {
+      "1": {
+       "mean": 30.0,
+       "between_sd": 0.0
+      },
+      "3": {
+       "mean": 30.0,
+       "between_sd": 0.0
+      },
+      "5": {
+       "mean": 30.0,
+       "between_sd": 0.0
+      }
+     },
+     "within_sd_tail": 0.0,
+     "rho": null,
+     "stabilization_it": 2.0,
+     "n_not_stable": 0,
+     "first_it_mean": 30.0,
+     "last_it_mean": 30.0
+    }
+   }
+  }
+ },
+ "recommendation": {
+  "variant": "as_is",
+  "stabilization_it": 25.5,
+  "last_iteration": 31,
+  "average_last": 5,
+  "rho": 1.0880030652337829,
+  "studied_iterations": 31,
+  "template_last_iteration": 10,
+  "note": "a série não estabiliza com folga dentro das 31 iterações estudadas: aumente --conv-iterations antes de fixar lastIteration"
+ },
+ "effective_param": {
+  "as_is": "inf",
+  "cut80": "0.8"
+ },
+ "cut_variant": "cut80",
+ "cut_param_effective": true,
+ "failures": [],
+ "series": [
+  {
+   "variant": "as_is",
+   "seed": 1,
+   "series": [
+    {
+     "it": 0,
+     "z1": 2.313222222222224,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1081
+    },
+    {
+     "it": 1,
+     "z1": 2.5646111111111125,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.3894
+    },
+    {
+     "it": 2,
+     "z1": 2.2099444444444436,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.3907
+    },
+    {
+     "it": 3,
+     "z1": 2.2819444444444468,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.86
+    },
+    {
+     "it": 4,
+     "z1": 2.6807222222222236,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.167
+    },
+    {
+     "it": 5,
+     "z1": 2.457388888888891,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.3047
+    },
+    {
+     "it": 6,
+     "z1": 2.614500000000001,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2985
+    },
+    {
+     "it": 7,
+     "z1": 2.2359444444444447,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.7493
+    },
+    {
+     "it": 8,
+     "z1": 2.723611111111107,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.5188
+    },
+    {
+     "it": 9,
+     "z1": 2.1367222222222155,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2711
+    },
+    {
+     "it": 10,
+     "z1": 2.1435000000000017,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.9046
+    },
+    {
+     "it": 11,
+     "z1": 2.6503888888888913,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.07
+    },
+    {
+     "it": 12,
+     "z1": 2.631666666666667,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.0369
+    },
+    {
+     "it": 13,
+     "z1": 2.197111111111111,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.7072
+    },
+    {
+     "it": 14,
+     "z1": 2.1043888888888858,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.8769
+    },
+    {
+     "it": 15,
+     "z1": 2.0331111111111104,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.5363
+    },
+    {
+     "it": 16,
+     "z1": 2.9871666666666656,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.6086
+    },
+    {
+     "it": 17,
+     "z1": 1.929777777777777,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.4182
+    },
+    {
+     "it": 18,
+     "z1": 2.081555555555559,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.5306
+    },
+    {
+     "it": 19,
+     "z1": 2.5899444444444453,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.273
+    },
+    {
+     "it": 20,
+     "z1": 2.553166666666663,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1782
+    },
+    {
+     "it": 21,
+     "z1": 2.6062777777777772,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2948
+    },
+    {
+     "it": 22,
+     "z1": 2.518166666666665,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2741
+    },
+    {
+     "it": 23,
+     "z1": 2.335944444444441,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.9464
+    },
+    {
+     "it": 24,
+     "z1": 2.569111111111116,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.4103
+    },
+    {
+     "it": 25,
+     "z1": 2.514055555555553,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1577
+    },
+    {
+     "it": 26,
+     "z1": 2.2387777777777775,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.3011
+    },
+    {
+     "it": 27,
+     "z1": 2.879555555555554,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.7349
+    },
+    {
+     "it": 28,
+     "z1": 2.6367222222222235,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2225
+    },
+    {
+     "it": 29,
+     "z1": 1.8823333333333316,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.2336
+    },
+    {
+     "it": 30,
+     "z1": 2.1330555555555555,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.6038
+    }
+   ]
+  },
+  {
+   "variant": "as_is",
+   "seed": 2,
+   "series": [
+    {
+     "it": 0,
+     "z1": 2.5675000000000003,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2828
+    },
+    {
+     "it": 1,
+     "z1": 2.630499999999997,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.4546
+    },
+    {
+     "it": 2,
+     "z1": 2.874555555555558,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.4024
+    },
+    {
+     "it": 3,
+     "z1": 3.0883333333333356,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.8364
+    },
+    {
+     "it": 4,
+     "z1": 2.901388888888889,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.6012
+    },
+    {
+     "it": 5,
+     "z1": 2.1866111111111137,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.8047
+    },
+    {
+     "it": 6,
+     "z1": 2.0093333333333367,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.5818
+    },
+    {
+     "it": 7,
+     "z1": 2.552388888888889,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1225
+    },
+    {
+     "it": 8,
+     "z1": 2.206333333333334,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.5143
+    },
+    {
+     "it": 9,
+     "z1": 2.2971666666666652,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.8931
+    },
+    {
+     "it": 10,
+     "z1": 2.97016666666666,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.7622
+    },
+    {
+     "it": 11,
+     "z1": 2.182388888888899,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.0697
+    },
+    {
+     "it": 12,
+     "z1": 2.4607777777777806,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1233
+    },
+    {
+     "it": 13,
+     "z1": 2.9252777777777736,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.3203
+    },
+    {
+     "it": 14,
+     "z1": 2.32938888888889,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1839
+    },
+    {
+     "it": 15,
+     "z1": 2.640722222222224,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.0689
+    },
+    {
+     "it": 16,
+     "z1": 2.4228888888888913,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1469
+    },
+    {
+     "it": 17,
+     "z1": 2.5311666666666657,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.291
+    },
+    {
+     "it": 18,
+     "z1": 2.6437222222222228,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.4472
+    },
+    {
+     "it": 19,
+     "z1": 2.566166666666668,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.3688
+    },
+    {
+     "it": 20,
+     "z1": 2.5125555555555525,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.0759
+    },
+    {
+     "it": 21,
+     "z1": 2.2039999999999984,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.9278
+    },
+    {
+     "it": 22,
+     "z1": 2.6621666666666615,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1832
+    },
+    {
+     "it": 23,
+     "z1": 3.0318888888888837,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.7293
+    },
+    {
+     "it": 24,
+     "z1": 2.715222222222217,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.5479
+    },
+    {
+     "it": 25,
+     "z1": 1.8605555555555495,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.2427
+    },
+    {
+     "it": 26,
+     "z1": 2.8201666666666645,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.7196
+    },
+    {
+     "it": 27,
+     "z1": 2.79088888888889,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.4439
+    },
+    {
+     "it": 28,
+     "z1": 2.802333333333334,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.7623
+    },
+    {
+     "it": 29,
+     "z1": 2.442055555555556,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.9208
+    },
+    {
+     "it": 30,
+     "z1": 2.4178888888888936,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2734
+    }
+   ]
+  },
+  {
+   "variant": "as_is",
+   "seed": 3,
+   "series": [
+    {
+     "it": 0,
+     "z1": 2.2169444444444464,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.7707
+    },
+    {
+     "it": 1,
+     "z1": 2.4728333333333326,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.193
+    },
+    {
+     "it": 2,
+     "z1": 2.186777777777776,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.8148
+    },
+    {
+     "it": 3,
+     "z1": 2.017666666666666,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.5481
+    },
+    {
+     "it": 4,
+     "z1": 2.30277777777778,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.3245
+    },
+    {
+     "it": 5,
+     "z1": 2.3951666666666664,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.6983
+    },
+    {
+     "it": 6,
+     "z1": 3.0945555555555537,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.9818
+    },
+    {
+     "it": 7,
+     "z1": 2.080444444444446,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.6954
+    },
+    {
+     "it": 8,
+     "z1": 2.9195000000000033,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.4056
+    },
+    {
+     "it": 9,
+     "z1": 2.4326111111111093,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.5159
+    },
+    {
+     "it": 10,
+     "z1": 2.7810555555555587,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2087
+    },
+    {
+     "it": 11,
+     "z1": 1.9631111111111166,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.7574
+    },
+    {
+     "it": 12,
+     "z1": 2.0707777777777805,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.9075
+    },
+    {
+     "it": 13,
+     "z1": 2.5904444444444397,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.5725
+    },
+    {
+     "it": 14,
+     "z1": 2.4041666666666606,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2436
+    },
+    {
+     "it": 15,
+     "z1": 2.1082777777777744,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2085
+    },
+    {
+     "it": 16,
+     "z1": 2.0344444444444423,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.3888
+    },
+    {
+     "it": 17,
+     "z1": 2.116833333333335,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.9033
+    },
+    {
+     "it": 18,
+     "z1": 2.453222222222216,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.0006
+    },
+    {
+     "it": 19,
+     "z1": 2.5271111111111124,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.0419
+    },
+    {
+     "it": 20,
+     "z1": 2.2023888888888887,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.6834
+    },
+    {
+     "it": 21,
+     "z1": 2.2348888888888885,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.722
+    },
+    {
+     "it": 22,
+     "z1": 2.1523333333333334,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.9644
+    },
+    {
+     "it": 23,
+     "z1": 2.1162222222222207,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.7888
+    },
+    {
+     "it": 24,
+     "z1": 2.407444444444445,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.9648
+    },
+    {
+     "it": 25,
+     "z1": 1.8259999999999976,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.5038
+    },
+    {
+     "it": 26,
+     "z1": 2.225388888888887,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.8095
+    },
+    {
+     "it": 27,
+     "z1": 2.051888888888894,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.5779
+    },
+    {
+     "it": 28,
+     "z1": 2.279944444444445,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.7342
+    },
+    {
+     "it": 29,
+     "z1": 2.2494444444444466,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.7255
+    },
+    {
+     "it": 30,
+     "z1": 1.8474444444444513,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1057
+    }
+   ]
+  },
+  {
+   "variant": "cut80",
+   "seed": 1,
+   "series": [
+    {
+     "it": 0,
+     "z1": 2.313222222222224,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1081
+    },
+    {
+     "it": 1,
+     "z1": 2.5646111111111125,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.3894
+    },
+    {
+     "it": 2,
+     "z1": 2.2099444444444436,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.3907
+    },
+    {
+     "it": 3,
+     "z1": 2.2819444444444468,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.86
+    },
+    {
+     "it": 4,
+     "z1": 2.6807222222222236,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.167
+    },
+    {
+     "it": 5,
+     "z1": 2.457388888888891,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.3047
+    },
+    {
+     "it": 6,
+     "z1": 2.614500000000001,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2985
+    },
+    {
+     "it": 7,
+     "z1": 2.2359444444444447,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.7493
+    },
+    {
+     "it": 8,
+     "z1": 2.723611111111107,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.5188
+    },
+    {
+     "it": 9,
+     "z1": 2.1367222222222155,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2711
+    },
+    {
+     "it": 10,
+     "z1": 2.1435000000000017,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.9046
+    },
+    {
+     "it": 11,
+     "z1": 2.6503888888888913,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.07
+    },
+    {
+     "it": 12,
+     "z1": 2.631666666666667,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.0369
+    },
+    {
+     "it": 13,
+     "z1": 2.197111111111111,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.7072
+    },
+    {
+     "it": 14,
+     "z1": 2.1043888888888858,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.8769
+    },
+    {
+     "it": 15,
+     "z1": 2.0331111111111104,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.5363
+    },
+    {
+     "it": 16,
+     "z1": 2.9871666666666656,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.6086
+    },
+    {
+     "it": 17,
+     "z1": 1.929777777777777,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.4182
+    },
+    {
+     "it": 18,
+     "z1": 2.081555555555559,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.5306
+    },
+    {
+     "it": 19,
+     "z1": 2.5899444444444453,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.273
+    },
+    {
+     "it": 20,
+     "z1": 2.553166666666663,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1782
+    },
+    {
+     "it": 21,
+     "z1": 2.6062777777777772,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2948
+    },
+    {
+     "it": 22,
+     "z1": 2.518166666666665,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2741
+    },
+    {
+     "it": 23,
+     "z1": 2.335944444444441,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.9464
+    },
+    {
+     "it": 24,
+     "z1": 2.569111111111116,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.4103
+    },
+    {
+     "it": 25,
+     "z1": 2.4882777777777747,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.941
+    },
+    {
+     "it": 26,
+     "z1": 1.8673888888888905,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.7731
+    },
+    {
+     "it": 27,
+     "z1": 2.071166666666672,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.6288
+    },
+    {
+     "it": 28,
+     "z1": 2.1107222222222197,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.5769
+    },
+    {
+     "it": 29,
+     "z1": 2.659999999999994,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.4112
+    },
+    {
+     "it": 30,
+     "z1": 2.2255555555555575,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.8551
+    }
+   ]
+  },
+  {
+   "variant": "cut80",
+   "seed": 2,
+   "series": [
+    {
+     "it": 0,
+     "z1": 2.5675000000000003,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2828
+    },
+    {
+     "it": 1,
+     "z1": 2.630499999999997,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.4546
+    },
+    {
+     "it": 2,
+     "z1": 2.874555555555558,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.4024
+    },
+    {
+     "it": 3,
+     "z1": 3.0883333333333356,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.8364
+    },
+    {
+     "it": 4,
+     "z1": 2.901388888888889,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.6012
+    },
+    {
+     "it": 5,
+     "z1": 2.1866111111111137,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.8047
+    },
+    {
+     "it": 6,
+     "z1": 2.0093333333333367,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.5818
+    },
+    {
+     "it": 7,
+     "z1": 2.552388888888889,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1225
+    },
+    {
+     "it": 8,
+     "z1": 2.206333333333334,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.5143
+    },
+    {
+     "it": 9,
+     "z1": 2.2971666666666652,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.8931
+    },
+    {
+     "it": 10,
+     "z1": 2.97016666666666,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.7622
+    },
+    {
+     "it": 11,
+     "z1": 2.182388888888899,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.0697
+    },
+    {
+     "it": 12,
+     "z1": 2.4607777777777806,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1233
+    },
+    {
+     "it": 13,
+     "z1": 2.9252777777777736,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.3203
+    },
+    {
+     "it": 14,
+     "z1": 2.32938888888889,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1839
+    },
+    {
+     "it": 15,
+     "z1": 2.640722222222224,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.0689
+    },
+    {
+     "it": 16,
+     "z1": 2.4228888888888913,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1469
+    },
+    {
+     "it": 17,
+     "z1": 2.5311666666666657,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.291
+    },
+    {
+     "it": 18,
+     "z1": 2.6437222222222228,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.4472
+    },
+    {
+     "it": 19,
+     "z1": 2.566166666666668,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.3688
+    },
+    {
+     "it": 20,
+     "z1": 2.5125555555555525,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.0759
+    },
+    {
+     "it": 21,
+     "z1": 2.2039999999999984,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.9278
+    },
+    {
+     "it": 22,
+     "z1": 2.6621666666666615,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1832
+    },
+    {
+     "it": 23,
+     "z1": 3.0318888888888837,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.7293
+    },
+    {
+     "it": 24,
+     "z1": 2.715222222222217,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.5479
+    },
+    {
+     "it": 25,
+     "z1": 2.239055555555555,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.7816
+    },
+    {
+     "it": 26,
+     "z1": 2.975666666666669,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.4311
+    },
+    {
+     "it": 27,
+     "z1": 2.390944444444449,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.8941
+    },
+    {
+     "it": 28,
+     "z1": 2.591833333333335,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.3301
+    },
+    {
+     "it": 29,
+     "z1": 2.4838333333333282,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.1114
+    },
+    {
+     "it": 30,
+     "z1": 2.432499999999998,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.5997
+    }
+   ]
+  },
+  {
+   "variant": "cut80",
+   "seed": 3,
+   "series": [
+    {
+     "it": 0,
+     "z1": 2.2169444444444464,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.7707
+    },
+    {
+     "it": 1,
+     "z1": 2.4728333333333326,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.193
+    },
+    {
+     "it": 2,
+     "z1": 2.186777777777776,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.8148
+    },
+    {
+     "it": 3,
+     "z1": 2.017666666666666,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.5481
+    },
+    {
+     "it": 4,
+     "z1": 2.30277777777778,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.3245
+    },
+    {
+     "it": 5,
+     "z1": 2.3951666666666664,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.6983
+    },
+    {
+     "it": 6,
+     "z1": 3.0945555555555537,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.9818
+    },
+    {
+     "it": 7,
+     "z1": 2.080444444444446,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.6954
+    },
+    {
+     "it": 8,
+     "z1": 2.9195000000000033,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.4056
+    },
+    {
+     "it": 9,
+     "z1": 2.4326111111111093,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.5159
+    },
+    {
+     "it": 10,
+     "z1": 2.7810555555555587,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2087
+    },
+    {
+     "it": 11,
+     "z1": 1.9631111111111166,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.7574
+    },
+    {
+     "it": 12,
+     "z1": 2.0707777777777805,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.9075
+    },
+    {
+     "it": 13,
+     "z1": 2.5904444444444397,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.5725
+    },
+    {
+     "it": 14,
+     "z1": 2.4041666666666606,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2436
+    },
+    {
+     "it": 15,
+     "z1": 2.1082777777777744,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.2085
+    },
+    {
+     "it": 16,
+     "z1": 2.0344444444444423,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.3888
+    },
+    {
+     "it": 17,
+     "z1": 2.116833333333335,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.9033
+    },
+    {
+     "it": 18,
+     "z1": 2.453222222222216,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.0006
+    },
+    {
+     "it": 19,
+     "z1": 2.5271111111111124,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.0419
+    },
+    {
+     "it": 20,
+     "z1": 2.2023888888888887,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.6834
+    },
+    {
+     "it": 21,
+     "z1": 2.2348888888888885,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.722
+    },
+    {
+     "it": 22,
+     "z1": 2.1523333333333334,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.9644
+    },
+    {
+     "it": 23,
+     "z1": 2.1162222222222207,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.7888
+    },
+    {
+     "it": 24,
+     "z1": 2.407444444444445,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.9648
+    },
+    {
+     "it": 25,
+     "z1": 1.8793888888888877,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.2108
+    },
+    {
+     "it": 26,
+     "z1": 2.0916111111111118,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.6861
+    },
+    {
+     "it": 27,
+     "z1": 2.3099444444444432,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.5566
+    },
+    {
+     "it": 28,
+     "z1": 2.2423888888888923,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.8231
+    },
+    {
+     "it": 29,
+     "z1": 2.199833333333336,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -10.0614
+    },
+    {
+     "it": 30,
+     "z1": 2.081611111111112,
+     "users": 30,
+     "boardings": 30,
+     "unserved": 0,
+     "score": -9.6124
+    }
+   ]
+  }
+ ]
+}

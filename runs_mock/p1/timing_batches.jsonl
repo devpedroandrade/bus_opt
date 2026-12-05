@@ -1,0 +1,3 @@
+{"stage": "noise", "workers": 1, "n_total": 50, "n_fresh": 47, "wall_s": 7.52, "at": "2026-12-05T08:36:02"}
+{"stage": "convergence_as_is", "workers": 1, "n_total": 3, "n_fresh": 3, "wall_s": 0.61, "at": "2026-12-05T08:36:03"}
+{"stage": "convergence_cut80", "workers": 1, "n_total": 3, "n_fresh": 3, "wall_s": 0.6, "at": "2026-12-05T08:36:04"}

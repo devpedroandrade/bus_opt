@@ -1,0 +1,471 @@
+{
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "per_seed": [
+  {
+   "seed": 1,
+   "file": "output_events.xml.gz",
+   "n_events": 90,
+   "n_boardings": 30,
+   "pt_users": 30,
+   "unserved": 0,
+   "wait_mean_min": 2.1435000000000017,
+   "wait_sd_min": 1.997723721401391,
+   "cv_w": 0.9319914725455514,
+   "by_band": [
+    {
+     "band": 0,
+     "boardings": 30,
+     "wait_mean_min": 2.1435000000000017
+    },
+    {
+     "band": 1,
+     "boardings": 0,
+     "wait_mean_min": null
+    },
+    {
+     "band": 2,
+     "boardings": 0,
+     "wait_mean_min": null
+    }
+   ],
+   "by_line": {
+    "line_0116": {
+     "boardings": 4,
+     "wait_mean_min": 3.9733333333333425,
+     "by_band": [
+      4,
+      0,
+      0
+     ]
+    },
+    "line_0117": {
+     "boardings": 2,
+     "wait_mean_min": 3.684166666666685,
+     "by_band": [
+      2,
+      0,
+      0
+     ]
+    },
+    "line_0136": {
+     "boardings": 3,
+     "wait_mean_min": 0.752777777777798,
+     "by_band": [
+      3,
+      0,
+      0
+     ]
+    },
+    "line_0137": {
+     "boardings": 6,
+     "wait_mean_min": 1.139999999999994,
+     "by_band": [
+      6,
+      0,
+      0
+     ]
+    },
+    "line_013701": {
+     "boardings": 1,
+     "wait_mean_min": 3.138333333333321,
+     "by_band": [
+      1,
+      0,
+      0
+     ]
+    },
+    "line_0138": {
+     "boardings": 10,
+     "wait_mean_min": 1.8161666666666678,
+     "by_band": [
+      10,
+      0,
+      0
+     ]
+    },
+    "line_0708": {
+     "boardings": 4,
+     "wait_mean_min": 2.661249999999988,
+     "by_band": [
+      4,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "seed": 2,
+   "file": "output_events.xml.gz",
+   "n_events": 90,
+   "n_boardings": 30,
+   "pt_users": 30,
+   "unserved": 0,
+   "wait_mean_min": 2.97016666666666,
+   "wait_sd_min": 3.2769705647709904,
+   "cv_w": 1.1032951792057677,
+   "by_band": [
+    {
+     "band": 0,
+     "boardings": 30,
+     "wait_mean_min": 2.97016666666666
+    },
+    {
+     "band": 1,
+     "boardings": 0,
+     "wait_mean_min": null
+    },
+    {
+     "band": 2,
+     "boardings": 0,
+     "wait_mean_min": null
+    }
+   ],
+   "by_line": {
+    "line_0116": {
+     "boardings": 4,
+     "wait_mean_min": 2.548750000000003,
+     "by_band": [
+      4,
+      0,
+      0
+     ]
+    },
+    "line_0117": {
+     "boardings": 2,
+     "wait_mean_min": 13.1125,
+     "by_band": [
+      2,
+      0,
+      0
+     ]
+    },
+    "line_0136": {
+     "boardings": 3,
+     "wait_mean_min": 1.8083333333333131,
+     "by_band": [
+      3,
+      0,
+      0
+     ]
+    },
+    "line_0137": {
+     "boardings": 6,
+     "wait_mean_min": 2.21027777777777,
+     "by_band": [
+      6,
+      0,
+      0
+     ]
+    },
+    "line_013701": {
+     "boardings": 1,
+     "wait_mean_min": 5.166666666666667,
+     "by_band": [
+      1,
+      0,
+      0
+     ]
+    },
+    "line_0138": {
+     "boardings": 10,
+     "wait_mean_min": 1.383333333333327,
+     "by_band": [
+      10,
+      0,
+      0
+     ]
+    },
+    "line_0708": {
+     "boardings": 4,
+     "wait_mean_min": 3.7495833333333244,
+     "by_band": [
+      4,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "seed": 3,
+   "file": "output_events.xml.gz",
+   "n_events": 90,
+   "n_boardings": 30,
+   "pt_users": 30,
+   "unserved": 0,
+   "wait_mean_min": 2.7810555555555587,
+   "wait_sd_min": 3.243429033192939,
+   "cv_w": 1.1662582671941677,
+   "by_band": [
+    {
+     "band": 0,
+     "boardings": 30,
+     "wait_mean_min": 2.7810555555555587
+    },
+    {
+     "band": 1,
+     "boardings": 0,
+     "wait_mean_min": null
+    },
+    {
+     "band": 2,
+     "boardings": 0,
+     "wait_mean_min": null
+    }
+   ],
+   "by_line": {
+    "line_0116": {
+     "boardings": 4,
+     "wait_mean_min": 3.7495833333333395,
+     "by_band": [
+      4,
+      0,
+      0
+     ]
+    },
+    "line_0117": {
+     "boardings": 2,
+     "wait_mean_min": 12.94916666666668,
+     "by_band": [
+      2,
+      0,
+      0
+     ]
+    },
+    "line_0136": {
+     "boardings": 3,
+     "wait_mean_min": 0.5383333333333414,
+     "by_band": [
+      3,
+      0,
+      0
+     ]
+    },
+    "line_0137": {
+     "boardings": 6,
+     "wait_mean_min": 2.2366666666666584,
+     "by_band": [
+      6,
+      0,
+      0
+     ]
+    },
+    "line_013701": {
+     "boardings": 1,
+     "wait_mean_min": 2.3866666666666787,
+     "by_band": [
+      1,
+      0,
+      0
+     ]
+    },
+    "line_0138": {
+     "boardings": 10,
+     "wait_mean_min": 1.5201666666666704,
+     "by_band": [
+      10,
+      0,
+      0
+     ]
+    },
+    "line_0708": {
+     "boardings": 4,
+     "wait_mean_min": 2.47791666666667,
+     "by_band": [
+      4,
+      0,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "boardings_by_band": [
+  30.0,
+  0.0,
+  0.0
+ ],
+ "share_by_band": [
+  1.0,
+  0.0,
+  0.0
+ ],
+ "line_mapping_ok": true,
+ "unmapped_share": 0.0,
+ "by_line": {
+  "line_0116": {
+   "boardings": 4.0,
+   "by_band": [
+    4.0,
+    0.0,
+    0.0
+   ]
+  },
+  "line_0117": {
+   "boardings": 2.0,
+   "by_band": [
+    2.0,
+    0.0,
+    0.0
+   ]
+  },
+  "line_0136": {
+   "boardings": 3.0,
+   "by_band": [
+    3.0,
+    0.0,
+    0.0
+   ]
+  },
+  "line_0137": {
+   "boardings": 6.0,
+   "by_band": [
+    6.0,
+    0.0,
+    0.0
+   ]
+  },
+  "line_013701": {
+   "boardings": 1.0,
+   "by_band": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  "line_0138": {
+   "boardings": 10.0,
+   "by_band": [
+    10.0,
+    0.0,
+    0.0
+   ]
+  },
+  "line_0708": {
+   "boardings": 4.0,
+   "by_band": [
+    4.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "unserved_mean": 0.0,
+ "inert_genes": [
+  [
+   0,
+   1
+  ],
+  [
+   0,
+   2
+  ],
+  [
+   1,
+   1
+  ],
+  [
+   1,
+   2
+  ],
+  [
+   2,
+   1
+  ],
+  [
+   2,
+   2
+  ],
+  [
+   3,
+   1
+  ],
+  [
+   3,
+   2
+  ],
+  [
+   5,
+   1
+  ],
+  [
+   5,
+   2
+  ],
+  [
+   6,
+   1
+  ],
+  [
+   6,
+   2
+  ]
+ ],
+ "inert_genes_named": [
+  [
+   "line_0116",
+   1
+  ],
+  [
+   "line_0116",
+   2
+  ],
+  [
+   "line_0117",
+   1
+  ],
+  [
+   "line_0117",
+   2
+  ],
+  [
+   "line_0136",
+   1
+  ],
+  [
+   "line_0136",
+   2
+  ],
+  [
+   "line_0137",
+   1
+  ],
+  [
+   "line_0137",
+   2
+  ],
+  [
+   "line_0138",
+   1
+  ],
+  [
+   "line_0138",
+   2
+  ],
+  [
+   "line_0708",
+   1
+  ],
+  [
+   "line_0708",
+   2
+  ]
+ ],
+ "genes_total": 19,
+ "min_boardings": 1.0,
+ "z2_baseline_km": 7592.718162073479,
+ "z2_inert_at_min_km": 5103.291971172061,
+ "z2_free_gain_pct": 32.78702222000542,
+ "cv_w": 1.0671816396484954,
+ "cv_w_pooled": 1.098311393890705,
+ "n_agents": 30,
+ "boardings_mean": 30.0,
+ "n_required": 1750,
+ "eps": 0.05,
+ "eps_achieved": 0.3818790279883123
+}

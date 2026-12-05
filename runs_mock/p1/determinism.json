@@ -1,0 +1,17 @@
+{
+ "seed": 1,
+ "threads": null,
+ "default": {
+  "max_abs_diff": {
+   "avg_wait": 0.0,
+   "avg_score": 0.0,
+   "pt_users": 0.0,
+   "n_boardings": 0.0
+  },
+  "identical_metrics": true,
+  "identical_event_set": true,
+  "identical_event_order": true,
+  "events_compared": true
+ },
+ "deterministic": true
+}

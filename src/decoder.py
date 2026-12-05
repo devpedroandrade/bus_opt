@@ -386,6 +386,13 @@ def decode(base, y, n, out_dir, empty_inactive=False):
         for parada in list(bloco_paradas.findall("stopFacility")):
             if parada.get("id") not in paradas_usadas:
                 bloco_paradas.remove(parada)
+
+    bloco_transf = root.find("minimalTransferTimes")
+    if bloco_transf is not None:
+        for rel in list(bloco_transf.findall("relation")):
+            if (rel.get("fromStop") not in paradas_usadas
+                    or rel.get("toStop") not in paradas_usadas):
+                bloco_transf.remove(rel)
                 
     tree.write(str(out / "transitSchedule.xml"), pretty_print=True, xml_declaration=True,
                encoding="UTF-8", doctype=DOCTYPE)

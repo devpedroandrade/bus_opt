@@ -1,0 +1,113 @@
+{
+ "file": "output_events.xml.gz",
+ "n_events": 82,
+ "n_boardings": 26,
+ "pt_users": 26,
+ "unserved": 4,
+ "wait_mean_min": 2.4039743589743594,
+ "wait_sd_min": 2.010307498696705,
+ "cv_w": 0.8362433198141057,
+ "by_band": [
+  {
+   "band": 0,
+   "boardings": 26,
+   "wait_mean_min": 2.4039743589743594
+  },
+  {
+   "band": 1,
+   "boardings": 0,
+   "wait_mean_min": null
+  },
+  {
+   "band": 2,
+   "boardings": 0,
+   "wait_mean_min": null
+  }
+ ],
+ "by_line": {
+  "line_0116": {
+   "boardings": 5,
+   "wait_mean_min": 1.3220000000000072,
+   "by_band": [
+    5,
+    0,
+    0
+   ]
+  },
+  "line_0117": {
+   "boardings": 3,
+   "wait_mean_min": 6.532222222222198,
+   "by_band": [
+    3,
+    0,
+    0
+   ]
+  },
+  "line_0136": {
+   "boardings": 5,
+   "wait_mean_min": 1.3913333333333382,
+   "by_band": [
+    5,
+    0,
+    0
+   ]
+  },
+  "line_0137": {
+   "boardings": 6,
+   "wait_mean_min": 1.4402777777777778,
+   "by_band": [
+    6,
+    0,
+    0
+   ]
+  },
+  "line_013701": {
+   "boardings": 2,
+   "wait_mean_min": 1.9666666666666666,
+   "by_band": [
+    2,
+    0,
+    0
+   ]
+  },
+  "line_0708": {
+   "boardings": 5,
+   "wait_mean_min": 3.3530000000000046,
+   "by_band": [
+    5,
+    0,
+    0
+   ]
+  }
+ },
+ "waits_s": [
+  73.9,
+  20.9,
+  112.0,
+  123.1,
+  77.2,
+  159.2,
+  517.6,
+  128.5,
+  77.8,
+  215.1,
+  23.5,
+  73.2,
+  131.5,
+  105.0,
+  166.9,
+  101.4,
+  293.6,
+  86.4,
+  40.0,
+  112.8,
+  88.8,
+  118.8,
+  19.9,
+  387.5,
+  364.6,
+  131.0
+ ],
+ "fp_set": "eb4cf7229bef3e7cca011e54a1a7e4d9",
+ "fp_seq": "4a6cb732d77c2d76c224513af7682868"
+}
