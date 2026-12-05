@@ -117,7 +117,7 @@ def build_evaluator(args):
     extra = {"STM.stmInfoDir": str(Path(args.stm_info_dir).resolve())} if args.stm_info_dir else {}
     cfg = EvalConfig(
         classpath=args.classpath,
-        jvm_args=(f"-Xmx{args.xmx}",),
+        jvm_args=(f"-Xmx{args.xmx}", "-Duser.language=en", "-Duser.country=US"),
         seed=args.baseline_seeds[0],
         baseline_seeds=tuple(args.baseline_seeds),
         last_iteration=args.iterations,

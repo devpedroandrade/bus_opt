@@ -62,10 +62,11 @@ def build_evaluator(args, runner=None):
     if not csv.exists():
         extract_link_lengths.main(str(net), str(sched), str(csv))
     extra = {f"STM.{args.stm_info_param}": str(Path(args.stm_info_dir).resolve())} if args.stm_info_dir else {}
-    cfg = EvalConfig(classpath=args.classpath, java=args.java, jvm_args=(f"-Xmx{args.xmx}",),
-                     seed=args.seeds[0], baseline_seeds=tuple(args.seeds), last_iteration=args.iterations, threads=args.threads,
-                     timeout_s=args.timeout_h * 3600, extra_params=extra, allow_legacy=args.allow_legacy,
-                     metrics_source=args.metrics_source)
+    cfg = EvalConfig(classpath=args.classpath, java=args.java,
+                 jvm_args=(f"-Xmx{args.xmx}", "-Duser.language=en", "-Duser.country=US"),
+                 seed=args.seeds[0], baseline_seeds=tuple(args.seeds), last_iteration=args.iterations, threads=args.threads,
+                 timeout_s=args.timeout_h * 3600, extra_params=extra, allow_legacy=args.allow_legacy,
+                 metrics_source=args.metrics_source)
     base = Baseline(sched, veh)
     return Evaluator(base, load_link_lengths(csv), cfg_xml, net, plans, runs_dir=args.runs, cfg=cfg, runner=runner)
 

@@ -257,7 +257,7 @@ class EvalConfig:
     threads: Optional[int] = None            # global.numberOfThreads; None -> o do template (4)
     timeout_s: float = 3 * 3600
     java: str = "java"
-    jvm_args: tuple = ("-Xmx8g",)
+    jvm_args: tuple = ("-Xmx8g", "-Duser.language=en", "-Duser.country=US")
     classpath: object = ""               # str ou lista: MATSim + seu projeto compilado
     main_class: str = "org.matsim.project.MatsimModelImplementation"
     extra_params: dict = field(default_factory=dict)   # {"STM.stmInfoDir": "/abs/stm_info"}
@@ -299,7 +299,7 @@ def build_command(cfg, config_path):
     cp = cfg.classpath if isinstance(cfg.classpath, str) else os.pathsep.join(map(str, cfg.classpath))
     if not cp:
         raise EvaluationError("EvalConfig.classpath vazio: informe o classpath do MATSim + projeto")
-    return [cfg.java, *cfg.jvm_args, "-cp", cp, cfg.main_class, "--config", str(config_path)]
+    return [cfg.java, *cfg.jvm_args, "-cp", cp, cfg.main_class, "run", "--config", str(config_path)]
 
 
 class JavaRunner:
@@ -425,7 +425,13 @@ def _free(el):
 
 
 def _open(path):
-    return gzip.open(path, "rb") if str(path).endswith(".gz") else open(path, "rb")
+    s = str(path)
+    if s.endswith(".gz"):
+        return gzip.open(path, "rb")
+    if s.endswith(".zst"):
+        from compression import zstd
+        return zstd.open(path, "rb")
+    return open(path, "rb")
 
 
 def count_agents(plans_path):
@@ -440,9 +446,8 @@ def count_agents(plans_path):
 
 
 def find_events(out_dir):
-    """Arquivo de eventos da ÚLTIMA iteração: ``output_events.xml[.gz]`` ou o maior ``ITERS/it.N``."""
     out = Path(out_dir)
-    for name in ("output_events.xml.gz", "output_events.xml"):
+    for name in ("output_events.xml.zst", "output_events.xml.gz", "output_events.xml"):
         if (out / name).exists():
             return out / name
     its = sorted(out.glob("ITERS/it.*/*.events.xml*"), key=lambda p: int(p.parent.name.split(".")[1]))
@@ -468,7 +473,7 @@ def events_metrics(out_dir):
             kind = el.get("type")
             if kind == "waitingForPt":
                 waiting[el.get("agent") or el.get("person")] = float(el.get("time"))
-            elif kind == "PersonEntersVehicle":
+            elif kind in ("PersonEntersVehicle", "PersonEntersPtVehicle"):
                 who = el.get("person")
                 t0 = waiting.pop(who, None)
                 if t0 is not None:
@@ -482,7 +487,6 @@ def events_metrics(out_dir):
 
 
 def _optional_fitness(out_dir):
-    """Conferências do ``fitness.json`` do Java (qualquer versão; aceita vírgula decimal); {} se ausente/ilegível."""
     f = Path(out_dir) / "fitness.json"
     if not f.exists():
         return {}
@@ -493,34 +497,50 @@ def _optional_fitness(out_dir):
         except json.JSONDecodeError:
             raw = json.loads(_COMMA_NUM.sub(r"\1.\2", text))
         obj, con = raw.get("objectives", {}), raw.get("constraints", {})
-        return dict(vehicle_km=float(obj["vehicle_distance"]), avg_score=float(con["avg_score"]),
-                    active_routes=int(con.get("active_routes", -1)), max_headway=float(con.get("max_headway", -1.0)))
+        return dict(
+            vehicle_km=float(obj["vehicle_distance"]),
+            avg_score=float(con["avg_score"]),
+            baseline_score=float(con.get("baseline_score", 0.0)),
+            coverage=float(con.get("coverage", 1.0)),
+            max_load_ratio=float(con.get("max_load_ratio", 0.0)),
+            active_routes=int(con.get("active_routes", -1)),
+            max_headway=float(con.get("max_headway", -1.0)),
+        )
     except (KeyError, TypeError, ValueError):
         return {}
 
 
 def read_sim_metrics(out_dir, n_agents):
-    """Modo ``events``: mesmas chaves de ``read_fitness``, sem depender do Java novo."""
     em = events_metrics(out_dir)
     score = read_score_stats(out_dir)
     if score is None:
         raise EvaluationError(f"{out_dir}/scorestats.csv ausente ou ilegível")
     opt = _optional_fitness(out_dir)
-    return dict(schema="events",
-                avg_wait=(em["wait_s"] / em["boardings"] / 60.0) if em["boardings"] else 0.0,   # minutos
-                vehicle_km_java=opt.get("vehicle_km"), avg_score_java=opt.get("avg_score"),
-                max_load_ratio=0.0, active_routes_java=opt.get("active_routes", -1),
-                max_headway_java=opt.get("max_headway", -1.0),
-                n_agents=int(n_agents), pt_users=em["pt_users"], n_boardings=em["boardings"],
-                avg_score=score, score_source="scorestats.csv", events_file=Path(em["file"]).name)
+    return dict(
+        schema="events",
+        avg_wait=(em["wait_s"] / em["boardings"] / 60.0) if em["boardings"] else 0.0,
+        vehicle_km_java=opt.get("vehicle_km"),
+        avg_score_java=opt.get("avg_score"),
+        baseline_score_java=opt.get("baseline_score"),
+        coverage_java=opt.get("coverage"),
+        max_load_ratio=opt.get("max_load_ratio", 0.0),
+        active_routes_java=opt.get("active_routes", -1),
+        max_headway_java=opt.get("max_headway", -1.0),
+        n_agents=int(n_agents),
+        pt_users=em["pt_users"],
+        n_boardings=em["boardings"],
+        avg_score=score,
+        score_source="scorestats.csv",
+        events_file=Path(em["file"]).name,
+    )
 
 
 def _cleanup(out_dir):
     out = Path(out_dir)
     shutil.rmtree(out / "ITERS", ignore_errors=True)
-    for f in out.glob("output_*.xml.gz"):
-        f.unlink(missing_ok=True)
-
+    for pat in ("output_*.xml.gz", "output_*.xml.zst"):
+        for f in out.glob(pat):
+            f.unlink(missing_ok=True)
 
 # =====================================================================================
 # Camada 3: avaliação completa

@@ -380,7 +380,13 @@ def decode(base, y, n, out_dir, empty_inactive=False):
                     etree.SubElement(dp, "departure", id=f"{rid}_{x['idx']:03d}",
                                      departureTime=to_hms(x["dep"]), vehicleRefId=x["veh"])
                     used_veh[x["veh"]] = base.line_vtype[lid]
-
+    paradas_usadas = {s.get("refId") for s in root.findall(".//routeProfile/stop")}
+    bloco_paradas = root.find("transitStops")
+    if bloco_paradas is not None:
+        for parada in list(bloco_paradas.findall("stopFacility")):
+            if parada.get("id") not in paradas_usadas:
+                bloco_paradas.remove(parada)
+                
     tree.write(str(out / "transitSchedule.xml"), pretty_print=True, xml_declaration=True,
                encoding="UTF-8", doctype=DOCTYPE)
 
