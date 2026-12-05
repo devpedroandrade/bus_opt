@@ -1,4 +1,9 @@
-"""Integração dos algoritmos NSGA-II e MOEA/D (pymoo) com o Evaluator e operadores do bus_opt."""
+"""Integração dos algoritmos NSGA-II e MOEA/D (pymoo) com o Evaluator e operadores do bus_opt.
+
+Também concentra o registro dos quatro algoritmos comparados (NSGA-II, MOEA/D, SG-NSGA-II e SG-MOEA/D) e os
+componentes do MOEA/D (pesos, vizinhança, função escalar e regra de substituição de Deb) reutilizados pelo
+MOEA/D exato e pelo SG-MOEA/D em ``surrogate.py``.
+"""
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
@@ -20,6 +25,32 @@ from scipy.spatial.distance import cdist
 from individual import Individual
 from metrics import feasibility_rate, mean_cv
 from operators import MUT_PROBS, SearchSpace, crossover, init_population, mutate, repair
+
+
+EXACT_ALGOS = ("nsga2", "moead")
+SG_ALGOS = ("sg-nsga2", "sg-moead")
+ALGO_LABELS = {
+    "nsga2": "NSGA-II",
+    "moead": "MOEA/D",
+    "sg-nsga2": "SG-NSGA-II",
+    "sg-moead": "SG-MOEA/D",
+}
+ALGO_GROUPS = {"exact": EXACT_ALGOS, "sg": SG_ALGOS, "all": EXACT_ALGOS + SG_ALGOS}
+
+
+def algo_label(algo):
+    """Nome de exibição do algoritmo (``nsga2`` -> ``NSGA-II``); ids desconhecidos voltam em maiúsculas."""
+    return ALGO_LABELS.get(str(algo).lower(), str(algo).upper())
+
+
+def expand_algos(name):
+    """Expande ``exact``/``sg``/``all`` na lista de ids; um id isolado vira lista de um elemento."""
+    key = str(name).lower().strip()
+    if key in ALGO_GROUPS:
+        return list(ALGO_GROUPS[key])
+    if key in ALGO_LABELS:
+        return [key]
+    raise ValueError(f"Algoritmo desconhecido '{name}': use {', '.join(list(ALGO_LABELS) + list(ALGO_GROUPS))}")
 
 
 def _extract_rng(kwargs, fallback=None):
@@ -150,6 +181,38 @@ class BusRepair(Repair):
         return Y
 
 
+def moead_ref_dirs(pop_size):
+    """Vetores de peso uniformes para 2 objetivos (um por subproblema)."""
+    return get_reference_directions("uniform", 2, n_partitions=max(1, pop_size - 1))
+
+
+def moead_neighborhoods(ref_dirs, n_neighbors):
+    """Índices dos ``n_neighbors`` vetores de peso mais próximos de cada subproblema (inclui o próprio)."""
+    return np.argsort(cdist(ref_dirs, ref_dirs), axis=1, kind="quicksort")[:, :n_neighbors]
+
+
+def moead_scalarize(decomposition, F, weights, ideal, nadir=None):
+    """Valor escalar da função de decomposição do MOEA/D para cada linha de ``F`` e seu vetor de peso."""
+    return decomposition.do(F, weights=weights, ideal_point=ideal, nadir_point=nadir)
+
+
+def moead_replace_mask(fv_off, cv_off, fv_pop, cv_pop):
+    """Regra de substituição de Deb na vizinhança: devolve a máscara dos vizinhos que o filho substitui.
+
+    Ambos viáveis: vence o menor valor escalar. Filho viável contra vizinho inviável: substitui.
+    Ambos inviáveis: vence a menor violação (CV). Filho inviável contra vizinho viável: não substitui.
+    """
+    mask = np.zeros(len(fv_pop), dtype=bool)
+    for i in range(len(fv_pop)):
+        if cv_off <= 0.0 and cv_pop[i] <= 0.0:
+            mask[i] = fv_off[i] < fv_pop[i]
+        elif cv_off <= 0.0 and cv_pop[i] > 0.0:
+            mask[i] = True
+        elif cv_off > 0.0 and cv_pop[i] > 0.0:
+            mask[i] = cv_off < cv_pop[i]
+    return mask
+
+
 class ConstrainedMOEAD(MOEAD):
     """MOEA/D com dominância restrita de Deb (CV + decomposição) na substituição da vizinhança."""
 
@@ -158,9 +221,7 @@ class ConstrainedMOEAD(MOEAD):
             self.ref_dirs = default_ref_dirs(problem.n_obj)
         self.pop_size = len(self.ref_dirs)
 
-        self.neighbors = np.argsort(
-            cdist(self.ref_dirs, self.ref_dirs), axis=1, kind="quicksort"
-        )[:, : self.n_neighbors]
+        self.neighbors = moead_neighborhoods(self.ref_dirs, self.n_neighbors)
 
         if self.decomposition is None:
             self.decomposition = default_decomp(problem)
@@ -183,21 +244,9 @@ class ConstrainedMOEAD(MOEAD):
         cv_off = float(np.sum(np.maximum(0.0, g_off))) if g_off is not None else 0.0
 
         nadir = getattr(self, "nadir", None)
-        fv_pop = self.decomposition.do(
-            f_pop, weights=self.ref_dirs[N], ideal_point=self.ideal, nadir_point=nadir
-        )
-        fv_off = self.decomposition.do(
-            f_off, weights=self.ref_dirs[N], ideal_point=self.ideal, nadir_point=nadir
-        )
-
-        replace_mask = np.zeros(len(N), dtype=bool)
-        for i in range(len(N)):
-            if cv_off <= 0.0 and cv_pop[i] <= 0.0:
-                replace_mask[i] = fv_off[i] < fv_pop[i]
-            elif cv_off <= 0.0 and cv_pop[i] > 0.0:
-                replace_mask[i] = True
-            elif cv_off > 0.0 and cv_pop[i] > 0.0:
-                replace_mask[i] = cv_off < cv_pop[i]
+        fv_pop = moead_scalarize(self.decomposition, f_pop, self.ref_dirs[N], self.ideal, nadir)
+        fv_off = moead_scalarize(self.decomposition, f_off, self.ref_dirs[N], self.ideal, nadir)
+        replace_mask = moead_replace_mask(fv_off, cv_off, fv_pop, cv_pop)
 
         chosen = np.flatnonzero(replace_mask)
         n_replace = getattr(self, "n_replace", None)
@@ -226,8 +275,7 @@ def build_moead(
 ):
     """Constrói instância do MOEA/D com restrições e direções uniformes para 2 objetivos."""
     r_samp, r_cross, r_mut, r_rep = _operator_rngs(seed)
-    n_partitions = max(1, pop_size - 1)
-    ref_dirs = get_reference_directions("uniform", 2, n_partitions=n_partitions)
+    ref_dirs = moead_ref_dirs(pop_size)
     neighbors = min(n_neighbors, len(ref_dirs))
     return ConstrainedMOEAD(
         ref_dirs=ref_dirs,
@@ -238,6 +286,14 @@ def build_moead(
         mutation=BusMutation(sp, pm=pm, probs=probs, seed=r_mut),
         repair=BusRepair(sp, seed=r_rep),
     )
+
+
+def moead_components(ev, sp, pop_size, n_neighbors):
+    """Pesos, vizinhanças e função escalar do MOEA/D, compartilhados pelo MOEA/D e pelo SG-MOEA/D."""
+    ref_dirs = moead_ref_dirs(pop_size)
+    neighbors = moead_neighborhoods(ref_dirs, min(n_neighbors, len(ref_dirs)))
+    decomposition = default_decomp(BusOptProblem(ev, sp=sp))
+    return ref_dirs, neighbors, decomposition
 
 
 def _extract_aligned_front(problem):

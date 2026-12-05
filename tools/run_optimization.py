@@ -1,10 +1,16 @@
-"""Executa NSGA-II, MOEA/D e/ou SAEA sobre o cenário do bus_opt e compara as fronteiras.
+"""Executa NSGA-II, MOEA/D, SG-NSGA-II e SG-MOEA/D sobre o cenário do bus_opt e compara as fronteiras.
+
+NSGA-II e MOEA/D avaliam 100% das soluções no MATSim; SG-NSGA-II e SG-MOEA/D (prefixo SG-) usam o mesmo
+modelo substituto neural e o mesmo orçamento reduzido de simulações reais.
 
 Exemplos de uso:
-  1) Teste rápido sem MATSim/Java (--mock):
+  1) Teste rápido sem MATSim/Java (--mock), com os 4 algoritmos:
      python tools/run_optimization.py --mock --algo all --pop-size 20 --n-gen 10
 
-  2) Execução real com MATSim:
+  2) Só os algoritmos exatos (--algo exact) ou só os assistidos (--algo sg):
+     python tools/run_optimization.py --mock --algo sg --sg-max-evals 60 --sg-beta 0.5
+
+  3) Execução real com MATSim:
      python tools/run_optimization.py --classpath "projeto.jar:libs/*" --algo all --pop-size 40 --n-gen 25
 """
 import argparse
@@ -23,8 +29,8 @@ import extract_link_lengths  # noqa: E402
 from decoder import Baseline  # noqa: E402
 from evaluator import EvalConfig, Evaluator, load_link_lengths  # noqa: E402
 from metrics import reference_front, run_metrics  # noqa: E402
-from optimizers import run_algorithm  # noqa: E402
-from surrogate import run_saea  # noqa: E402
+from optimizers import ALGO_GROUPS, ALGO_LABELS, SG_ALGOS, algo_label, expand_algos, run_algorithm  # noqa: E402
+from surrogate import run_sg_algorithm  # noqa: E402
 
 
 class AnalyticalMockRunner:
@@ -66,11 +72,26 @@ def parse(argv=None):
     p.add_argument("--runs", default="runs")
     p.add_argument("--classpath", default="", help="obrigatório sem --mock")
     p.add_argument("--mock", action="store_true", help="usa simulador analítico leve sem Java/MATSim")
-    p.add_argument("--algo", choices=("nsga2", "moead", "saea", "both", "all"), default="both")
+    p.add_argument(
+        "--algo",
+        choices=tuple(ALGO_LABELS) + tuple(ALGO_GROUPS),
+        default="exact",
+        help="nsga2, moead, sg-nsga2, sg-moead; exact = nsga2+moead; sg = sg-nsga2+sg-moead; all = os 4",
+    )
     p.add_argument("--pop-size", type=int, default=20)
     p.add_argument("--n-gen", type=int, default=10)
-    p.add_argument("--saea-max-evals", type=int, default=None, help="orçamento de simulações reais do SAEA")
-    p.add_argument("--saea-beta", type=float, default=0.5, help="peso da incerteza LCB no SAEA")
+    p.add_argument("--n-neighbors", type=int, default=15, help="tamanho da vizinhança do MOEA/D e do SG-MOEA/D")
+    p.add_argument(
+        "--sg-max-evals", "--saea-max-evals", dest="sg_max_evals", type=int, default=None,
+        help="orçamento de simulações reais dos algoritmos SG- (padrão: metade de pop-size * n-gen)",
+    )
+    p.add_argument("--sg-init-evals", type=int, default=None, help="simulações reais da amostragem inicial dos SG-")
+    p.add_argument("--sg-evals-per-gen", type=int, default=None, help="simulações reais por geração dos SG-")
+    p.add_argument("--sg-retrain-every", type=int, default=2, help="retreina o substituto a cada N gerações")
+    p.add_argument(
+        "--sg-beta", "--saea-beta", dest="sg_beta", type=float, default=0.5,
+        help="peso da incerteza na aquisição LCB/UCB dos SG-",
+    )
     p.add_argument("--seeds", type=int, nargs="+", default=[42], help="sementes dos algoritmos evolutivos")
     p.add_argument("--baseline-seeds", type=int, nargs="+", default=[4711], help="sementes da baseline no MATSim")
     p.add_argument("--workers", type=int, default=1)
@@ -131,49 +152,58 @@ def build_evaluator(args):
     return ev, runs_dir
 
 
+def run_one(ev, algo, seed, args):
+    """Executa um algoritmo/semente e devolve ``(OptimizationResult, métricas de validação do substituto | None)``."""
+    if algo in SG_ALGOS:
+        extra = {"n_neighbors": args.n_neighbors} if algo == "sg-moead" else {}
+        opt, _, val_m = run_sg_algorithm(
+            ev,
+            algo,
+            pop_size=args.pop_size,
+            n_gen=args.n_gen,
+            seed=seed,
+            workers=args.workers,
+            pc=args.pc,
+            pm=args.pm,
+            max_evals=args.sg_max_evals,
+            init_evals=args.sg_init_evals,
+            evals_per_gen=args.sg_evals_per_gen,
+            retrain_every=args.sg_retrain_every,
+            beta=args.sg_beta,
+            return_diagnostics=True,
+            **extra,
+        )
+        return opt, val_m
+    opt = run_algorithm(
+        ev,
+        algo=algo,
+        pop_size=args.pop_size,
+        n_gen=args.n_gen,
+        seed=seed,
+        workers=args.workers,
+        pc=args.pc,
+        pm=args.pm,
+        n_neighbors=args.n_neighbors,
+        verbose=args.verbose,
+    )
+    return opt, None
+
+
 def main(argv=None):
     args = parse(argv)
     ev, runs_dir = build_evaluator(args)
-    if args.algo == "both":
-        algos = ["nsga2", "moead"]
-    elif args.algo == "all":
-        algos = ["nsga2", "moead", "saea"]
-    else:
-        algos = [args.algo]
+    algos = expand_algos(args.algo)
 
     outcomes = []
     for algo in algos:
         for seed in args.seeds:
-            print(f"\n>>> Executando {algo.upper()} (seed={seed}, pop={args.pop_size}, gen={args.n_gen}) ...")
-            if algo == "saea":
-                opt, _, val_m = run_saea(
-                    ev,
-                    pop_size=args.pop_size,
-                    n_gen=args.n_gen,
-                    seed=seed,
-                    workers=args.workers,
-                    pc=args.pc,
-                    pm=args.pm,
-                    max_evals=args.saea_max_evals,
-                    beta=args.saea_beta,
-                    return_diagnostics=True,
-                )
+            print(f"\n>>> Executando {algo_label(algo)} (seed={seed}, pop={args.pop_size}, gen={args.n_gen}) ...")
+            opt, val_m = run_one(ev, algo, seed, args)
+            if val_m is not None:
                 print(
                     f"    Validação Substituto (5-fold CV): "
                     f"R2={val_m['mean_r2']:.3f} | MAE={val_m['mean_mae']:.4f} | "
                     f"Spearman={val_m['mean_spearman']:.3f}"
-                )
-            else:
-                opt = run_algorithm(
-                    ev,
-                    algo=algo,
-                    pop_size=args.pop_size,
-                    n_gen=args.n_gen,
-                    seed=seed,
-                    workers=args.workers,
-                    pc=args.pc,
-                    pm=args.pm,
-                    verbose=args.verbose,
                 )
             out_file = runs_dir / f"opt_{algo}_seed{seed}.json"
             opt.save_json(out_file)
@@ -194,10 +224,10 @@ def main(argv=None):
         print("\n=== Comparação de Métricas de Pareto ===")
         for opt in outcomes:
             m = run_metrics(opt.all_results, ideal=ideal, nadir=nadir, ref_front=ref_norm)
-            row = {"algorithm": opt.algorithm, "seed": opt.seed, **m}
+            row = {"algorithm": opt.algorithm, "label": algo_label(opt.algorithm), "seed": opt.seed, **m}
             summary.append(row)
             print(
-                f"{opt.algorithm.upper():6s} (seed={opt.seed}) | "
+                f"{algo_label(opt.algorithm):10s} (seed={opt.seed}) | "
                 f"Evals={m['n_total']:3d} | HV={m['hv']:.4f} | IGD={m['igd']:.4f} | "
                 f"FeasRate={m['feasibility_rate']:.3f} | MeanCV={m['mean_cv']:.4f} | Front={m['n_front']}"
             )

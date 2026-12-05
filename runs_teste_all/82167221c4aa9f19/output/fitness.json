@@ -1,0 +1,15 @@
+{
+  "objectives": {
+    "avg_wait_time": 2.4519,
+    "vehicle_distance": 4920.9300
+  },
+
+  "constraints": {
+    "avg_score": 97.6140,
+    "baseline_score": 97.6140,
+    "coverage": 1.0000,
+    "max_load_ratio": 0.0833,
+    "active_routes": 25,
+    "max_headway": 2916.0000
+  }
+}

@@ -1,4 +1,5 @@
-"""Testes dos algoritmos NSGA-II e MOEA/D via pymoo (sem MATSim real)."""
+"""Testes dos algoritmos NSGA-II e MOEA/D via pymoo, do registro de algoritmos e dos componentes do MOEA/D."""
+import dataclasses
 import json
 import subprocess
 import sys
@@ -120,3 +121,80 @@ def test_comparacao_metricas_entre_nsga2_e_moead(calibrated_ev):
     m_moead = run_metrics(r_moead.all_results, ideal=ideal, nadir=nadir)
     assert m_nsga["hv"] >= 0.0 and m_moead["hv"] >= 0.0
     assert m_moead["feasibility_rate"] > 0.0
+
+
+def test_registro_de_algoritmos_e_rotulos():
+    assert OPT.ALGO_LABELS == {
+        "nsga2": "NSGA-II",
+        "moead": "MOEA/D",
+        "sg-nsga2": "SG-NSGA-II",
+        "sg-moead": "SG-MOEA/D",
+    }
+    assert OPT.expand_algos("exact") == ["nsga2", "moead"]
+    assert OPT.expand_algos("sg") == ["sg-nsga2", "sg-moead"]
+    assert OPT.expand_algos("all") == ["nsga2", "moead", "sg-nsga2", "sg-moead"]
+    assert OPT.expand_algos("SG-MOEAD") == ["sg-moead"]
+    assert OPT.algo_label("sg-nsga2") == "SG-NSGA-II"
+    assert OPT.algo_label("xyz") == "XYZ"
+    for legado in ("saea", "both"):
+        with pytest.raises(ValueError, match="desconhecido"):
+            OPT.expand_algos(legado)
+
+
+def test_moead_replace_mask_regra_de_deb():
+    fv_pop = np.array([2.0, 2.0, 2.0, 2.0])
+    cv_pop = np.array([0.0, 0.0, 0.3, 0.3])
+    fv_off = np.array([1.0, 3.0, 9.0, 9.0])
+
+    viavel = OPT.moead_replace_mask(fv_off, 0.0, fv_pop, cv_pop)
+    np.testing.assert_array_equal(viavel, [True, False, True, True])
+
+    inviavel = OPT.moead_replace_mask(fv_off, 0.1, fv_pop, cv_pop)
+    np.testing.assert_array_equal(inviavel, [False, False, True, True])
+
+    inviavel_pior = OPT.moead_replace_mask(fv_off, 0.5, fv_pop, cv_pop)
+    np.testing.assert_array_equal(inviavel_pior, [False, False, False, False])
+
+
+def test_moead_componentes_pesos_vizinhanca_e_funcao_escalar(calibrated_ev):
+    sp = SearchSpace.from_evaluator(calibrated_ev)
+    weights, neighbors, decomposition = OPT.moead_components(calibrated_ev, sp, pop_size=8, n_neighbors=5)
+
+    assert weights.shape == (8, 2)
+    np.testing.assert_allclose(weights.sum(axis=1), 1.0)
+    assert neighbors.shape == (8, 5)
+    np.testing.assert_array_equal(neighbors[:, 0], np.arange(8))
+
+    F = np.array([[5.0, 100.0], [6.0, 90.0], [7.0, 80.0]])
+    fv = OPT.moead_scalarize(decomposition, F, weights[:3], ideal=np.array([4.0, 70.0]))
+    assert fv.shape == (3,) and np.all(np.isfinite(fv))
+
+    w_all, nb_all, _ = OPT.moead_components(calibrated_ev, sp, pop_size=4, n_neighbors=99)
+    assert nb_all.shape == (4, 4) and len(w_all) == 4
+
+
+def test_build_moead_usa_os_mesmos_pesos_do_componente_compartilhado(calibrated_ev):
+    sp = SearchSpace.from_evaluator(calibrated_ev)
+    algorithm = OPT.build_moead(sp, pop_size=8, n_neighbors=5, seed=1)
+    np.testing.assert_allclose(algorithm.ref_dirs, OPT.moead_ref_dirs(8))
+    assert algorithm.n_neighbors == 5
+
+
+def test_fronteira_exclui_solucoes_viaveis_nao_medidas_no_simulador(calibrated_ev):
+    sp = SearchSpace.from_evaluator(calibrated_ev)
+    base = sp.baseline()
+    real = calibrated_ev.evaluate(base.y, base.n)
+    assert real.feasible and real.measured
+
+    falso_dominante = dataclasses.replace(real, f=(0.001, 1.0), measured=False, feasible=True)
+    inviavel_dominante = dataclasses.replace(real, f=(0.002, 2.0), measured=True, feasible=False)
+    outro = sp.baseline()
+    outro.n = np.maximum(outro.n - 1, np.maximum(sp.n_min, 1))
+    problema = type("P", (), {})()
+    problema.all_individuals = [base, outro, outro.copy()]
+    problema.all_results = [real, falso_dominante, inviavel_dominante]
+
+    front_f, front_inds = OPT._extract_aligned_front(problema)
+    assert len(front_f) == len(front_inds) == 1
+    np.testing.assert_allclose(front_f[0], real.f)
+

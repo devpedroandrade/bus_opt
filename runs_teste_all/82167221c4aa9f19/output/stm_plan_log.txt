@@ -1,0 +1,1361 @@
+======== ITERATION 0 ========
+=== card_06fedaabbb0e  [non-student] ===
+  inicial   : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+=== card_08dcc8edb641  [non-student] ===
+  inicial   : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+=== card_098df35e09f3  [student] ===
+  inicial   : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+=== card_0ef971bf053e  [student] ===
+  inicial   : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+  escolhido : score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+=== card_1d0c49125e67  [non-student] ===
+  inicial   : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1d9227f8c687  [student] ===
+  inicial   : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1f9afe242451  [student] ===
+  inicial   : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+  escolhido : score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+=== card_20fdc28b5703  [student] ===
+  inicial   : home@05:40:44 --walk--> school
+  possiveis (1):
+    [*] score=90.9171302477102 : home@05:40:44 --walk--> school
+  escolhido : score=90.9171302477102 : home@05:40:44 --walk--> school
+=== card_21f65b1147b3  [student] ===
+  inicial   : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+=== card_3dc5c35c0157  [student] ===
+  inicial   : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+=== card_3ef9fdc29d20  [student] ===
+  inicial   : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_43501c8635bb  [student] ===
+  inicial   : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_49698f1994f8  [non-student] ===
+  inicial   : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+  escolhido : score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+=== card_4ea099db2557  [non-student] ===
+  inicial   : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+=== card_51db7f570401  [non-student] ===
+  inicial   : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_59b0233ce8c2  [non-student] ===
+  inicial   : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+=== card_662831d741df  [student] ===
+  inicial   : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+  escolhido : score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+=== card_7818d2c4d8c0  [non-student] ===
+  inicial   : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+  escolhido : score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+=== card_858a84ac729c  [non-student] ===
+  inicial   : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+=== card_86848cd1a5dc  [non-student] ===
+  inicial   : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_88db227e5328  [student] ===
+  inicial   : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+=== card_97c6af7bdbbb  [student] ===
+  inicial   : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+  escolhido : score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+=== card_a977bf3dc38a  [non-student] ===
+  inicial   : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_b151a0be4739  [student] ===
+  inicial   : home@06:31:57 --walk--> school
+  possiveis (1):
+    [*] score=99.40458710145384 : home@06:31:57 --walk--> school
+  escolhido : score=99.40458710145384 : home@06:31:57 --walk--> school
+=== card_cca1594c5edd  [non-student] ===
+  inicial   : home@06:10:26 --walk--> school
+  possiveis (1):
+    [*] score=95.87107695211122 : home@06:10:26 --walk--> school
+  escolhido : score=95.87107695211122 : home@06:10:26 --walk--> school
+=== card_d6f703dfa6d0  [non-student] ===
+  inicial   : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+=== card_d9ea555eadd1  [student] ===
+  inicial   : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_e0bf8293a988  [non-student] ===
+  inicial   : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_ea5e479563cb  [student] ===
+  inicial   : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+  escolhido : score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+=== card_eb4022f1f94a  [non-student] ===
+  inicial   : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+  possiveis (1):
+    [*] score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+  escolhido : score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+======== ITERATION 1 ========
+=== card_06fedaabbb0e  [non-student] ===
+  possiveis (1):
+    [*] score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+=== card_08dcc8edb641  [non-student] ===
+  possiveis (1):
+    [*] score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+=== card_098df35e09f3  [student] ===
+  possiveis (1):
+    [*] score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+=== card_0ef971bf053e  [student] ===
+  possiveis (1):
+    [*] score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+  escolhido : score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+=== card_1d0c49125e67  [non-student] ===
+  possiveis (1):
+    [*] score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1d9227f8c687  [student] ===
+  possiveis (1):
+    [*] score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1f9afe242451  [student] ===
+  possiveis (1):
+    [*] score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+  escolhido : score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+=== card_20fdc28b5703  [student] ===
+  possiveis (1):
+    [*] score=90.9171302477102 : home@05:40:44 --walk--> school
+  escolhido : score=90.9171302477102 : home@05:40:44 --walk--> school
+=== card_21f65b1147b3  [student] ===
+  possiveis (1):
+    [*] score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+=== card_3dc5c35c0157  [student] ===
+  possiveis (1):
+    [*] score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+=== card_3ef9fdc29d20  [student] ===
+  possiveis (1):
+    [*] score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_43501c8635bb  [student] ===
+  possiveis (1):
+    [*] score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_49698f1994f8  [non-student] ===
+  possiveis (1):
+    [*] score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+  escolhido : score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+=== card_4ea099db2557  [non-student] ===
+  possiveis (1):
+    [*] score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+=== card_51db7f570401  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_59b0233ce8c2  [non-student] ===
+  possiveis (1):
+    [*] score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+=== card_662831d741df  [student] ===
+  possiveis (1):
+    [*] score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+  escolhido : score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+=== card_7818d2c4d8c0  [non-student] ===
+  possiveis (1):
+    [*] score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+  escolhido : score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+=== card_858a84ac729c  [non-student] ===
+  possiveis (1):
+    [*] score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+=== card_86848cd1a5dc  [non-student] ===
+  possiveis (1):
+    [*] score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_88db227e5328  [student] ===
+  possiveis (1):
+    [*] score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+=== card_97c6af7bdbbb  [student] ===
+  possiveis (1):
+    [*] score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+  escolhido : score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+=== card_a977bf3dc38a  [non-student] ===
+  possiveis (1):
+    [*] score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_b151a0be4739  [student] ===
+  possiveis (1):
+    [*] score=99.40458710145384 : home@06:31:57 --walk--> school
+  escolhido : score=99.40458710145384 : home@06:31:57 --walk--> school
+=== card_cca1594c5edd  [non-student] ===
+  possiveis (1):
+    [*] score=95.87107695211122 : home@06:10:26 --walk--> school
+  escolhido : score=95.87107695211122 : home@06:10:26 --walk--> school
+=== card_d6f703dfa6d0  [non-student] ===
+  possiveis (1):
+    [*] score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+=== card_d9ea555eadd1  [student] ===
+  possiveis (1):
+    [*] score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_e0bf8293a988  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_ea5e479563cb  [student] ===
+  possiveis (1):
+    [*] score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+  escolhido : score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+=== card_eb4022f1f94a  [non-student] ===
+  possiveis (1):
+    [*] score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+  escolhido : score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+======== ITERATION 2 ========
+=== card_06fedaabbb0e  [non-student] ===
+  possiveis (1):
+    [*] score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+=== card_08dcc8edb641  [non-student] ===
+  possiveis (1):
+    [*] score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+=== card_098df35e09f3  [student] ===
+  possiveis (1):
+    [*] score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+=== card_0ef971bf053e  [student] ===
+  possiveis (1):
+    [*] score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+  escolhido : score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+=== card_1d0c49125e67  [non-student] ===
+  possiveis (1):
+    [*] score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1d9227f8c687  [student] ===
+  possiveis (1):
+    [*] score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1f9afe242451  [student] ===
+  possiveis (1):
+    [*] score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+  escolhido : score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+=== card_20fdc28b5703  [student] ===
+  possiveis (1):
+    [*] score=90.9171302477102 : home@05:40:44 --walk--> school
+  escolhido : score=90.9171302477102 : home@05:40:44 --walk--> school
+=== card_21f65b1147b3  [student] ===
+  possiveis (1):
+    [*] score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+=== card_3dc5c35c0157  [student] ===
+  possiveis (1):
+    [*] score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+=== card_3ef9fdc29d20  [student] ===
+  possiveis (1):
+    [*] score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_43501c8635bb  [student] ===
+  possiveis (1):
+    [*] score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_49698f1994f8  [non-student] ===
+  possiveis (1):
+    [*] score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+  escolhido : score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+=== card_4ea099db2557  [non-student] ===
+  possiveis (1):
+    [*] score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+=== card_51db7f570401  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_59b0233ce8c2  [non-student] ===
+  possiveis (1):
+    [*] score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+=== card_662831d741df  [student] ===
+  possiveis (1):
+    [*] score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+  escolhido : score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+=== card_7818d2c4d8c0  [non-student] ===
+  possiveis (1):
+    [*] score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+  escolhido : score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+=== card_858a84ac729c  [non-student] ===
+  possiveis (1):
+    [*] score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+=== card_86848cd1a5dc  [non-student] ===
+  possiveis (1):
+    [*] score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_88db227e5328  [student] ===
+  possiveis (1):
+    [*] score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+=== card_97c6af7bdbbb  [student] ===
+  possiveis (1):
+    [*] score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+  escolhido : score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+=== card_a977bf3dc38a  [non-student] ===
+  possiveis (1):
+    [*] score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_b151a0be4739  [student] ===
+  possiveis (1):
+    [*] score=99.40458710145384 : home@06:31:57 --walk--> school
+  escolhido : score=99.40458710145384 : home@06:31:57 --walk--> school
+=== card_cca1594c5edd  [non-student] ===
+  possiveis (1):
+    [*] score=95.87107695211122 : home@06:10:26 --walk--> school
+  escolhido : score=95.87107695211122 : home@06:10:26 --walk--> school
+=== card_d6f703dfa6d0  [non-student] ===
+  possiveis (1):
+    [*] score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+=== card_d9ea555eadd1  [student] ===
+  possiveis (1):
+    [*] score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_e0bf8293a988  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_ea5e479563cb  [student] ===
+  possiveis (1):
+    [*] score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+  escolhido : score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+=== card_eb4022f1f94a  [non-student] ===
+  possiveis (1):
+    [*] score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+  escolhido : score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+======== ITERATION 3 ========
+=== card_06fedaabbb0e  [non-student] ===
+  possiveis (1):
+    [*] score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+=== card_08dcc8edb641  [non-student] ===
+  possiveis (1):
+    [*] score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+=== card_098df35e09f3  [student] ===
+  possiveis (1):
+    [*] score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+=== card_0ef971bf053e  [student] ===
+  possiveis (1):
+    [*] score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+  escolhido : score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+=== card_1d0c49125e67  [non-student] ===
+  possiveis (1):
+    [*] score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1d9227f8c687  [student] ===
+  possiveis (1):
+    [*] score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1f9afe242451  [student] ===
+  possiveis (1):
+    [*] score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+  escolhido : score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+=== card_20fdc28b5703  [student] ===
+  possiveis (1):
+    [*] score=90.9171302477102 : home@05:40:44 --walk--> school
+  escolhido : score=90.9171302477102 : home@05:40:44 --walk--> school
+=== card_21f65b1147b3  [student] ===
+  possiveis (1):
+    [*] score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+=== card_3dc5c35c0157  [student] ===
+  possiveis (1):
+    [*] score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+=== card_3ef9fdc29d20  [student] ===
+  possiveis (1):
+    [*] score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_43501c8635bb  [student] ===
+  possiveis (1):
+    [*] score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_49698f1994f8  [non-student] ===
+  possiveis (1):
+    [*] score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+  escolhido : score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+=== card_4ea099db2557  [non-student] ===
+  possiveis (1):
+    [*] score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+=== card_51db7f570401  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_59b0233ce8c2  [non-student] ===
+  possiveis (1):
+    [*] score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+=== card_662831d741df  [student] ===
+  possiveis (1):
+    [*] score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+  escolhido : score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+=== card_7818d2c4d8c0  [non-student] ===
+  possiveis (1):
+    [*] score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+  escolhido : score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+=== card_858a84ac729c  [non-student] ===
+  possiveis (1):
+    [*] score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+=== card_86848cd1a5dc  [non-student] ===
+  possiveis (1):
+    [*] score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_88db227e5328  [student] ===
+  possiveis (1):
+    [*] score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+=== card_97c6af7bdbbb  [student] ===
+  possiveis (1):
+    [*] score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+  escolhido : score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+=== card_a977bf3dc38a  [non-student] ===
+  possiveis (1):
+    [*] score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_b151a0be4739  [student] ===
+  possiveis (1):
+    [*] score=99.40458710145384 : home@06:31:57 --walk--> school
+  escolhido : score=99.40458710145384 : home@06:31:57 --walk--> school
+=== card_cca1594c5edd  [non-student] ===
+  possiveis (1):
+    [*] score=95.87107695211122 : home@06:10:26 --walk--> school
+  escolhido : score=95.87107695211122 : home@06:10:26 --walk--> school
+=== card_d6f703dfa6d0  [non-student] ===
+  possiveis (1):
+    [*] score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+=== card_d9ea555eadd1  [student] ===
+  possiveis (1):
+    [*] score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_e0bf8293a988  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_ea5e479563cb  [student] ===
+  possiveis (1):
+    [*] score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+  escolhido : score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+=== card_eb4022f1f94a  [non-student] ===
+  possiveis (1):
+    [*] score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+  escolhido : score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+======== ITERATION 4 ========
+=== card_06fedaabbb0e  [non-student] ===
+  possiveis (1):
+    [*] score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+=== card_08dcc8edb641  [non-student] ===
+  possiveis (1):
+    [*] score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+=== card_098df35e09f3  [student] ===
+  possiveis (1):
+    [*] score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+=== card_0ef971bf053e  [student] ===
+  possiveis (1):
+    [*] score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+  escolhido : score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+=== card_1d0c49125e67  [non-student] ===
+  possiveis (1):
+    [*] score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1d9227f8c687  [student] ===
+  possiveis (1):
+    [*] score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1f9afe242451  [student] ===
+  possiveis (1):
+    [*] score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+  escolhido : score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+=== card_20fdc28b5703  [student] ===
+  possiveis (1):
+    [*] score=90.9171302477102 : home@05:40:44 --walk--> school
+  escolhido : score=90.9171302477102 : home@05:40:44 --walk--> school
+=== card_21f65b1147b3  [student] ===
+  possiveis (1):
+    [*] score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+=== card_3dc5c35c0157  [student] ===
+  possiveis (1):
+    [*] score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+=== card_3ef9fdc29d20  [student] ===
+  possiveis (1):
+    [*] score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_43501c8635bb  [student] ===
+  possiveis (1):
+    [*] score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_49698f1994f8  [non-student] ===
+  possiveis (1):
+    [*] score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+  escolhido : score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+=== card_4ea099db2557  [non-student] ===
+  possiveis (1):
+    [*] score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+=== card_51db7f570401  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_59b0233ce8c2  [non-student] ===
+  possiveis (1):
+    [*] score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+=== card_662831d741df  [student] ===
+  possiveis (1):
+    [*] score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+  escolhido : score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+=== card_7818d2c4d8c0  [non-student] ===
+  possiveis (1):
+    [*] score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+  escolhido : score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+=== card_858a84ac729c  [non-student] ===
+  possiveis (1):
+    [*] score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+=== card_86848cd1a5dc  [non-student] ===
+  possiveis (1):
+    [*] score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_88db227e5328  [student] ===
+  possiveis (1):
+    [*] score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+=== card_97c6af7bdbbb  [student] ===
+  possiveis (1):
+    [*] score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+  escolhido : score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+=== card_a977bf3dc38a  [non-student] ===
+  possiveis (1):
+    [*] score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_b151a0be4739  [student] ===
+  possiveis (1):
+    [*] score=99.40458710145384 : home@06:31:57 --walk--> school
+  escolhido : score=99.40458710145384 : home@06:31:57 --walk--> school
+=== card_cca1594c5edd  [non-student] ===
+  possiveis (1):
+    [*] score=95.87107695211122 : home@06:10:26 --walk--> school
+  escolhido : score=95.87107695211122 : home@06:10:26 --walk--> school
+=== card_d6f703dfa6d0  [non-student] ===
+  possiveis (1):
+    [*] score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+=== card_d9ea555eadd1  [student] ===
+  possiveis (1):
+    [*] score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_e0bf8293a988  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_ea5e479563cb  [student] ===
+  possiveis (1):
+    [*] score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+  escolhido : score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+=== card_eb4022f1f94a  [non-student] ===
+  possiveis (1):
+    [*] score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+  escolhido : score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+======== ITERATION 5 ========
+=== card_06fedaabbb0e  [non-student] ===
+  possiveis (1):
+    [*] score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+=== card_08dcc8edb641  [non-student] ===
+  possiveis (1):
+    [*] score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+=== card_098df35e09f3  [student] ===
+  possiveis (1):
+    [*] score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+=== card_0ef971bf053e  [student] ===
+  possiveis (1):
+    [*] score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+  escolhido : score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+=== card_1d0c49125e67  [non-student] ===
+  possiveis (1):
+    [*] score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1d9227f8c687  [student] ===
+  possiveis (1):
+    [*] score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1f9afe242451  [student] ===
+  possiveis (1):
+    [*] score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+  escolhido : score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+=== card_20fdc28b5703  [student] ===
+  possiveis (1):
+    [*] score=90.9171302477102 : home@05:40:44 --walk--> school
+  escolhido : score=90.9171302477102 : home@05:40:44 --walk--> school
+=== card_21f65b1147b3  [student] ===
+  possiveis (1):
+    [*] score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+=== card_3dc5c35c0157  [student] ===
+  possiveis (1):
+    [*] score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+=== card_3ef9fdc29d20  [student] ===
+  possiveis (1):
+    [*] score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_43501c8635bb  [student] ===
+  possiveis (1):
+    [*] score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_49698f1994f8  [non-student] ===
+  possiveis (1):
+    [*] score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+  escolhido : score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+=== card_4ea099db2557  [non-student] ===
+  possiveis (1):
+    [*] score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+=== card_51db7f570401  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_59b0233ce8c2  [non-student] ===
+  possiveis (1):
+    [*] score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+=== card_662831d741df  [student] ===
+  possiveis (1):
+    [*] score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+  escolhido : score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+=== card_7818d2c4d8c0  [non-student] ===
+  possiveis (1):
+    [*] score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+  escolhido : score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+=== card_858a84ac729c  [non-student] ===
+  possiveis (1):
+    [*] score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+=== card_86848cd1a5dc  [non-student] ===
+  possiveis (1):
+    [*] score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_88db227e5328  [student] ===
+  possiveis (1):
+    [*] score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+=== card_97c6af7bdbbb  [student] ===
+  possiveis (1):
+    [*] score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+  escolhido : score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+=== card_a977bf3dc38a  [non-student] ===
+  possiveis (1):
+    [*] score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_b151a0be4739  [student] ===
+  possiveis (1):
+    [*] score=99.40458710145384 : home@06:31:57 --walk--> school
+  escolhido : score=99.40458710145384 : home@06:31:57 --walk--> school
+=== card_cca1594c5edd  [non-student] ===
+  possiveis (1):
+    [*] score=95.87107695211122 : home@06:10:26 --walk--> school
+  escolhido : score=95.87107695211122 : home@06:10:26 --walk--> school
+=== card_d6f703dfa6d0  [non-student] ===
+  possiveis (1):
+    [*] score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+=== card_d9ea555eadd1  [student] ===
+  possiveis (1):
+    [*] score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_e0bf8293a988  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_ea5e479563cb  [student] ===
+  possiveis (1):
+    [*] score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+  escolhido : score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+=== card_eb4022f1f94a  [non-student] ===
+  possiveis (1):
+    [*] score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+  escolhido : score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+======== ITERATION 6 ========
+=== card_06fedaabbb0e  [non-student] ===
+  possiveis (1):
+    [*] score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+=== card_08dcc8edb641  [non-student] ===
+  possiveis (1):
+    [*] score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+=== card_098df35e09f3  [student] ===
+  possiveis (1):
+    [*] score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+=== card_0ef971bf053e  [student] ===
+  possiveis (1):
+    [*] score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+  escolhido : score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+=== card_1d0c49125e67  [non-student] ===
+  possiveis (1):
+    [*] score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1d9227f8c687  [student] ===
+  possiveis (1):
+    [*] score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1f9afe242451  [student] ===
+  possiveis (1):
+    [*] score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+  escolhido : score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+=== card_20fdc28b5703  [student] ===
+  possiveis (1):
+    [*] score=90.9171302477102 : home@05:40:44 --walk--> school
+  escolhido : score=90.9171302477102 : home@05:40:44 --walk--> school
+=== card_21f65b1147b3  [student] ===
+  possiveis (1):
+    [*] score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+=== card_3dc5c35c0157  [student] ===
+  possiveis (1):
+    [*] score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+=== card_3ef9fdc29d20  [student] ===
+  possiveis (1):
+    [*] score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_43501c8635bb  [student] ===
+  possiveis (1):
+    [*] score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_49698f1994f8  [non-student] ===
+  possiveis (1):
+    [*] score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+  escolhido : score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+=== card_4ea099db2557  [non-student] ===
+  possiveis (1):
+    [*] score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+=== card_51db7f570401  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_59b0233ce8c2  [non-student] ===
+  possiveis (1):
+    [*] score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+=== card_662831d741df  [student] ===
+  possiveis (1):
+    [*] score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+  escolhido : score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+=== card_7818d2c4d8c0  [non-student] ===
+  possiveis (1):
+    [*] score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+  escolhido : score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+=== card_858a84ac729c  [non-student] ===
+  possiveis (1):
+    [*] score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+=== card_86848cd1a5dc  [non-student] ===
+  possiveis (1):
+    [*] score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_88db227e5328  [student] ===
+  possiveis (1):
+    [*] score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+=== card_97c6af7bdbbb  [student] ===
+  possiveis (1):
+    [*] score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+  escolhido : score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+=== card_a977bf3dc38a  [non-student] ===
+  possiveis (1):
+    [*] score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_b151a0be4739  [student] ===
+  possiveis (1):
+    [*] score=99.40458710145384 : home@06:31:57 --walk--> school
+  escolhido : score=99.40458710145384 : home@06:31:57 --walk--> school
+=== card_cca1594c5edd  [non-student] ===
+  possiveis (1):
+    [*] score=95.87107695211122 : home@06:10:26 --walk--> school
+  escolhido : score=95.87107695211122 : home@06:10:26 --walk--> school
+=== card_d6f703dfa6d0  [non-student] ===
+  possiveis (1):
+    [*] score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+=== card_d9ea555eadd1  [student] ===
+  possiveis (1):
+    [*] score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_e0bf8293a988  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_ea5e479563cb  [student] ===
+  possiveis (1):
+    [*] score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+  escolhido : score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+=== card_eb4022f1f94a  [non-student] ===
+  possiveis (1):
+    [*] score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+  escolhido : score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+======== ITERATION 7 ========
+=== card_06fedaabbb0e  [non-student] ===
+  possiveis (1):
+    [*] score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+=== card_08dcc8edb641  [non-student] ===
+  possiveis (1):
+    [*] score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+=== card_098df35e09f3  [student] ===
+  possiveis (1):
+    [*] score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+=== card_0ef971bf053e  [student] ===
+  possiveis (1):
+    [*] score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+  escolhido : score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+=== card_1d0c49125e67  [non-student] ===
+  possiveis (1):
+    [*] score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1d9227f8c687  [student] ===
+  possiveis (1):
+    [*] score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1f9afe242451  [student] ===
+  possiveis (1):
+    [*] score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+  escolhido : score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+=== card_20fdc28b5703  [student] ===
+  possiveis (1):
+    [*] score=90.9171302477102 : home@05:40:44 --walk--> school
+  escolhido : score=90.9171302477102 : home@05:40:44 --walk--> school
+=== card_21f65b1147b3  [student] ===
+  possiveis (1):
+    [*] score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+=== card_3dc5c35c0157  [student] ===
+  possiveis (1):
+    [*] score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+=== card_3ef9fdc29d20  [student] ===
+  possiveis (1):
+    [*] score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_43501c8635bb  [student] ===
+  possiveis (1):
+    [*] score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_49698f1994f8  [non-student] ===
+  possiveis (1):
+    [*] score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+  escolhido : score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+=== card_4ea099db2557  [non-student] ===
+  possiveis (1):
+    [*] score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+=== card_51db7f570401  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_59b0233ce8c2  [non-student] ===
+  possiveis (1):
+    [*] score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+=== card_662831d741df  [student] ===
+  possiveis (1):
+    [*] score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+  escolhido : score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+=== card_7818d2c4d8c0  [non-student] ===
+  possiveis (1):
+    [*] score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+  escolhido : score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+=== card_858a84ac729c  [non-student] ===
+  possiveis (1):
+    [*] score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+=== card_86848cd1a5dc  [non-student] ===
+  possiveis (1):
+    [*] score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_88db227e5328  [student] ===
+  possiveis (1):
+    [*] score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+=== card_97c6af7bdbbb  [student] ===
+  possiveis (1):
+    [*] score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+  escolhido : score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+=== card_a977bf3dc38a  [non-student] ===
+  possiveis (1):
+    [*] score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_b151a0be4739  [student] ===
+  possiveis (1):
+    [*] score=99.40458710145384 : home@06:31:57 --walk--> school
+  escolhido : score=99.40458710145384 : home@06:31:57 --walk--> school
+=== card_cca1594c5edd  [non-student] ===
+  possiveis (1):
+    [*] score=95.87107695211122 : home@06:10:26 --walk--> school
+  escolhido : score=95.87107695211122 : home@06:10:26 --walk--> school
+=== card_d6f703dfa6d0  [non-student] ===
+  possiveis (1):
+    [*] score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+=== card_d9ea555eadd1  [student] ===
+  possiveis (1):
+    [*] score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_e0bf8293a988  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_ea5e479563cb  [student] ===
+  possiveis (1):
+    [*] score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+  escolhido : score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+=== card_eb4022f1f94a  [non-student] ===
+  possiveis (1):
+    [*] score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+  escolhido : score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+======== ITERATION 8 ========
+=== card_06fedaabbb0e  [non-student] ===
+  possiveis (1):
+    [*] score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+=== card_08dcc8edb641  [non-student] ===
+  possiveis (1):
+    [*] score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+=== card_098df35e09f3  [student] ===
+  possiveis (1):
+    [*] score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+=== card_0ef971bf053e  [student] ===
+  possiveis (1):
+    [*] score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+  escolhido : score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+=== card_1d0c49125e67  [non-student] ===
+  possiveis (1):
+    [*] score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1d9227f8c687  [student] ===
+  possiveis (1):
+    [*] score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1f9afe242451  [student] ===
+  possiveis (1):
+    [*] score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+  escolhido : score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+=== card_20fdc28b5703  [student] ===
+  possiveis (1):
+    [*] score=90.9171302477102 : home@05:40:44 --walk--> school
+  escolhido : score=90.9171302477102 : home@05:40:44 --walk--> school
+=== card_21f65b1147b3  [student] ===
+  possiveis (1):
+    [*] score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+=== card_3dc5c35c0157  [student] ===
+  possiveis (1):
+    [*] score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+=== card_3ef9fdc29d20  [student] ===
+  possiveis (1):
+    [*] score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_43501c8635bb  [student] ===
+  possiveis (1):
+    [*] score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_49698f1994f8  [non-student] ===
+  possiveis (1):
+    [*] score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+  escolhido : score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+=== card_4ea099db2557  [non-student] ===
+  possiveis (1):
+    [*] score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+=== card_51db7f570401  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_59b0233ce8c2  [non-student] ===
+  possiveis (1):
+    [*] score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+=== card_662831d741df  [student] ===
+  possiveis (1):
+    [*] score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+  escolhido : score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+=== card_7818d2c4d8c0  [non-student] ===
+  possiveis (1):
+    [*] score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+  escolhido : score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+=== card_858a84ac729c  [non-student] ===
+  possiveis (1):
+    [*] score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+=== card_86848cd1a5dc  [non-student] ===
+  possiveis (1):
+    [*] score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_88db227e5328  [student] ===
+  possiveis (1):
+    [*] score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+=== card_97c6af7bdbbb  [student] ===
+  possiveis (1):
+    [*] score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+  escolhido : score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+=== card_a977bf3dc38a  [non-student] ===
+  possiveis (1):
+    [*] score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_b151a0be4739  [student] ===
+  possiveis (1):
+    [*] score=99.40458710145384 : home@06:31:57 --walk--> school
+  escolhido : score=99.40458710145384 : home@06:31:57 --walk--> school
+=== card_cca1594c5edd  [non-student] ===
+  possiveis (1):
+    [*] score=95.87107695211122 : home@06:10:26 --walk--> school
+  escolhido : score=95.87107695211122 : home@06:10:26 --walk--> school
+=== card_d6f703dfa6d0  [non-student] ===
+  possiveis (1):
+    [*] score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+=== card_d9ea555eadd1  [student] ===
+  possiveis (1):
+    [*] score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_e0bf8293a988  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_ea5e479563cb  [student] ===
+  possiveis (1):
+    [*] score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+  escolhido : score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+=== card_eb4022f1f94a  [non-student] ===
+  possiveis (1):
+    [*] score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+  escolhido : score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+======== ITERATION 9 ========
+=== card_06fedaabbb0e  [non-student] ===
+  possiveis (1):
+    [*] score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+=== card_08dcc8edb641  [non-student] ===
+  possiveis (1):
+    [*] score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+=== card_098df35e09f3  [student] ===
+  possiveis (1):
+    [*] score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+=== card_0ef971bf053e  [student] ===
+  possiveis (1):
+    [*] score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+  escolhido : score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+=== card_1d0c49125e67  [non-student] ===
+  possiveis (1):
+    [*] score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1d9227f8c687  [student] ===
+  possiveis (1):
+    [*] score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1f9afe242451  [student] ===
+  possiveis (1):
+    [*] score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+  escolhido : score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+=== card_20fdc28b5703  [student] ===
+  possiveis (1):
+    [*] score=90.9171302477102 : home@05:40:44 --walk--> school
+  escolhido : score=90.9171302477102 : home@05:40:44 --walk--> school
+=== card_21f65b1147b3  [student] ===
+  possiveis (1):
+    [*] score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+=== card_3dc5c35c0157  [student] ===
+  possiveis (1):
+    [*] score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+=== card_3ef9fdc29d20  [student] ===
+  possiveis (1):
+    [*] score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_43501c8635bb  [student] ===
+  possiveis (1):
+    [*] score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_49698f1994f8  [non-student] ===
+  possiveis (1):
+    [*] score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+  escolhido : score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+=== card_4ea099db2557  [non-student] ===
+  possiveis (1):
+    [*] score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+=== card_51db7f570401  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_59b0233ce8c2  [non-student] ===
+  possiveis (1):
+    [*] score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+=== card_662831d741df  [student] ===
+  possiveis (1):
+    [*] score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+  escolhido : score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+=== card_7818d2c4d8c0  [non-student] ===
+  possiveis (1):
+    [*] score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+  escolhido : score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+=== card_858a84ac729c  [non-student] ===
+  possiveis (1):
+    [*] score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+=== card_86848cd1a5dc  [non-student] ===
+  possiveis (1):
+    [*] score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_88db227e5328  [student] ===
+  possiveis (1):
+    [*] score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+=== card_97c6af7bdbbb  [student] ===
+  possiveis (1):
+    [*] score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+  escolhido : score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+=== card_a977bf3dc38a  [non-student] ===
+  possiveis (1):
+    [*] score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_b151a0be4739  [student] ===
+  possiveis (1):
+    [*] score=99.40458710145384 : home@06:31:57 --walk--> school
+  escolhido : score=99.40458710145384 : home@06:31:57 --walk--> school
+=== card_cca1594c5edd  [non-student] ===
+  possiveis (1):
+    [*] score=95.87107695211122 : home@06:10:26 --walk--> school
+  escolhido : score=95.87107695211122 : home@06:10:26 --walk--> school
+=== card_d6f703dfa6d0  [non-student] ===
+  possiveis (1):
+    [*] score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+=== card_d9ea555eadd1  [student] ===
+  possiveis (1):
+    [*] score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_e0bf8293a988  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_ea5e479563cb  [student] ===
+  possiveis (1):
+    [*] score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+  escolhido : score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+=== card_eb4022f1f94a  [non-student] ===
+  possiveis (1):
+    [*] score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+  escolhido : score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+======== ITERATION 10 ========
+=== card_06fedaabbb0e  [non-student] ===
+  possiveis (1):
+    [*] score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.39615125248854 : home@06:33:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784128.link:98397→43768720.link:53844]--> pt interaction --walk--> school
+=== card_08dcc8edb641  [non-student] ===
+  possiveis (1):
+    [*] score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=93.4608342989179 : home@05:53:35 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784115.link:17740→43768720.link:53844]--> pt interaction --walk--> school
+=== card_098df35e09f3  [student] ===
+  possiveis (1):
+    [*] score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.25072696420222 : home@06:03:29 --walk--> pt interaction --pt[line_0138/0138_V_h0 44784118.link:48553→43768720.link:53844]--> pt interaction --walk--> school
+=== card_0ef971bf053e  [student] ===
+  possiveis (1):
+    [*] score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+  escolhido : score=103.86469986266678 : home@06:47:33 --walk--> pt interaction --pt[line_013701/013701_I_h0 44783769.link:109438→44067644.link:38328]--> pt interaction --walk--> school
+=== card_1d0c49125e67  [non-student] ===
+  possiveis (1):
+    [*] score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=97.53960947710236 : home@06:22:10 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1d9227f8c687  [student] ===
+  possiveis (1):
+    [*] score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=103.74927760224345 : home@06:55:29 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782939.link:129047→43768720.link:53844]--> pt interaction --walk--> school
+=== card_1f9afe242451  [student] ===
+  possiveis (1):
+    [*] score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+  escolhido : score=93.03386214552143 : home@05:52:39 --walk--> pt interaction --pt[line_0138/0138_V_h0 92431632.link:125581→44784115.link:17740]--> pt interaction --walk--> school
+=== card_20fdc28b5703  [student] ===
+  possiveis (1):
+    [*] score=90.9171302477102 : home@05:40:44 --walk--> school
+  escolhido : score=90.9171302477102 : home@05:40:44 --walk--> school
+=== card_21f65b1147b3  [student] ===
+  possiveis (1):
+    [*] score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=96.50760686085898 : home@06:09:51 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→43768720.link:53844]--> pt interaction --walk--> school
+=== card_3dc5c35c0157  [student] ===
+  possiveis (1):
+    [*] score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=85.55686979905519 : home@05:21:17 --walk--> pt interaction --pt[line_0116/0116_I_h0 43768720.link:122154→44783186.link:106757]--> pt interaction --walk--> school
+=== card_3ef9fdc29d20  [student] ===
+  possiveis (1):
+    [*] score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=100.5217717848883 : home@06:40:52 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_43501c8635bb  [student] ===
+  possiveis (1):
+    [*] score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=102.52310751238473 : home@06:43:37 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_49698f1994f8  [non-student] ===
+  possiveis (1):
+    [*] score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+  escolhido : score=99.6522411420712 : home@06:22:05 --walk--> pt interaction --pt[line_0708/0708_V_h0 47567711.link:128048→50065504.link:102933]--> pt interaction --walk--> school
+=== card_4ea099db2557  [non-student] ===
+  possiveis (1):
+    [*] score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=96.20004076421756 : home@06:05:44 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783366.link:62643→232142333.link:119628]--> pt interaction --walk--> school
+=== card_51db7f570401  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_59b0233ce8c2  [non-student] ===
+  possiveis (1):
+    [*] score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+  escolhido : score=105.5854293769588 : home@06:56:52 --walk--> pt interaction --pt[line_0116/0116_I_h0 45833118.link:40626→44783186.link:106757]--> pt interaction --walk--> school
+=== card_662831d741df  [student] ===
+  possiveis (1):
+    [*] score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+  escolhido : score=103.04131860471087 : home@06:42:46 --walk--> pt interaction --pt[line_0708/0708_V_h0 57477874.link:35579→193563133.link:139739]--> pt interaction --walk--> school
+=== card_7818d2c4d8c0  [non-student] ===
+  possiveis (1):
+    [*] score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+  escolhido : score=96.49870668214851 : home@06:18:10 --walk--> pt interaction --pt[line_013701/013701_I_h0 46021720.link:120231→44783800.link:99731]--> pt interaction --walk--> school
+=== card_858a84ac729c  [non-student] ===
+  possiveis (1):
+    [*] score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=89.95311026268259 : home@05:42:22 --walk--> pt interaction --pt[line_0708/0708_V_h0 44782938.link:24378→43768720.link:53844]--> pt interaction --walk--> school
+=== card_86848cd1a5dc  [non-student] ===
+  possiveis (1):
+    [*] score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=95.71024933731513 : home@06:10:17 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_88db227e5328  [student] ===
+  possiveis (1):
+    [*] score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=94.57441028544456 : home@06:10:26 --walk--> pt interaction --pt[line_0117/0117_V_h0 107013409.link:24870→43768720.link:53844]--> pt interaction --walk--> school
+=== card_97c6af7bdbbb  [student] ===
+  possiveis (1):
+    [*] score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+  escolhido : score=89.62783875705328 : home@06:42:26 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→45833148.link:96646]--> pt interaction --walk--> school
+=== card_a977bf3dc38a  [non-student] ===
+  possiveis (1):
+    [*] score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=101.08939072093753 : home@06:42:54 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834887.link:17980→43768720.link:53844]--> pt interaction --walk--> school
+=== card_b151a0be4739  [student] ===
+  possiveis (1):
+    [*] score=99.40458710145384 : home@06:31:57 --walk--> school
+  escolhido : score=99.40458710145384 : home@06:31:57 --walk--> school
+=== card_cca1594c5edd  [non-student] ===
+  possiveis (1):
+    [*] score=95.87107695211122 : home@06:10:26 --walk--> school
+  escolhido : score=95.87107695211122 : home@06:10:26 --walk--> school
+=== card_d6f703dfa6d0  [non-student] ===
+  possiveis (1):
+    [*] score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+  escolhido : score=102.11831746302278 : home@06:49:01 --walk--> pt interaction --pt[line_0708/0708_I_h0 44783651.link:77598→232142333.link:119628]--> pt interaction --walk--> school
+=== card_d9ea555eadd1  [student] ===
+  possiveis (1):
+    [*] score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=104.08042911309894 : home@06:53:45 --walk--> pt interaction --pt[line_0138/0138_V_h0 44782405.link:78785→43768720.link:53844]--> pt interaction --walk--> school
+=== card_e0bf8293a988  [non-student] ===
+  possiveis (1):
+    [*] score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+  escolhido : score=91.94064786966189 : home@05:59:25 --walk--> pt interaction --pt[line_0138/0138_V_h0 45834888.link:96989→43768720.link:53844]--> pt interaction --walk--> school
+=== card_ea5e479563cb  [student] ===
+  possiveis (1):
+    [*] score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+  escolhido : score=104.27718661753427 : home@06:47:18 --walk--> pt interaction --pt[line_013701/013701_I_h0 43768311.link:103606→45834489.link:109034]--> pt interaction --walk--> school
+=== card_eb4022f1f94a  [non-student] ===
+  possiveis (1):
+    [*] score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school
+  escolhido : score=103.53322861489178 : home@06:46:45 --walk--> pt interaction --pt[line_0708/0708_I_h0 45834533.link:7384→44783884.link:63900]--> pt interaction --walk--> school

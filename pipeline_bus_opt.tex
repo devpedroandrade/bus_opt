@@ -1,0 +1,132 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\definecolor{bgcode}{RGB}{246,248,250}
+\definecolor{bordercode}{RGB}{210,215,220}
+\definecolor{kwcolor}{RGB}{0,92,175}
+
+\lstset{
+  language=bash,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{bgcode},
+  frame=single,
+  rulecolor=\color{bordercode},
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  tabsize=2,
+  keywordstyle=\color{kwcolor}\bfseries,
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ã}{{\~a}}1 {õ}{{\~o}}1 {Ã}{{\~A}}1 {Õ}{{\~O}}1
+    {â}{{\^a}}1 {ê}{{\^e}}1 {ô}{{\^o}}1 {Â}{{\^A}}1 {Ê}{{\^E}}1 {Ô}{{\^O}}1
+    {ç}{{\c{c}}}1 {Ç}{{\c{C}}}1
+}
+
+\title{\textbf{Guia Operacional de Execução -- Projeto \texttt{bus\_opt}}}
+\author{Pedro Henrique de Andrade Santos}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{Parâmetros de Ambiente}
+\begin{tabular}{ll}
+\toprule
+\textbf{Item} & \textbf{Valor / Caminho} \\
+\midrule
+Diretório do projeto & \texttt{\textasciitilde/Códigos/bus\_opt} \\
+Interpretador Python & \texttt{.venv/bin/python} \\
+Simulador MATSim & \texttt{matsim\_bin/matsim-example-project-0.0.1-SNAPSHOT.jar} \\
+Diretório STM & \texttt{scenario/STM\_INFO} \\
+Recursos da JVM & \texttt{nice -n 10}, \texttt{--xmx 4g}, \texttt{--threads 2} \\
+\bottomrule
+\end{tabular}
+
+\section{Limpeza de Resultados Anteriores}
+Remove caches de simulações anteriores, métricas de baseline e históricos acumulados em \texttt{runs/}:
+\begin{lstlisting}
+cd ~/Códigos/bus_opt
+rm -rf runs/*
+ls -la runs/
+\end{lstlisting}
+
+\section{Validação dos Testes Unitários}
+Verifica integridade do decodificador, avaliador, operadores, otimizadores e modelo substituto antes de acionar o MATSim:
+\begin{lstlisting}
+cd ~/Códigos/bus_opt
+.venv/bin/pytest tests -v
+\end{lstlisting}
+
+\section{Geração da População Inicial}
+Executa a amostragem inicial de indivíduos viáveis a partir da rede base (\texttt{src/operators.py}):
+\begin{lstlisting}
+cd ~/Códigos/bus_opt
+.venv/bin/python -c '
+import sys
+import numpy as np
+
+sys.path.insert(0, "src")
+from decoder import Baseline
+from operators import init_population
+
+base = Baseline("scenario/schedule.xml", "scenario/vehicles.xml")
+rng = np.random.default_rng(42)
+pop = init_population(base, pop_size=10, rng=rng)
+
+print("Indivíduos gerados:", len(pop))
+for i, ind in enumerate(pop[:5]):
+    print(f"Ind {i:02d} | y={ind.y.tolist()} | n={ind.n.tolist()}")
+'
+\end{lstlisting}
+
+\section{Calibração da Baseline no MATSim}
+Simula o cenário de referência e grava \texttt{runs/baseline.json} e \texttt{runs/dataset.jsonl}:
+\begin{lstlisting}
+cd ~/Códigos/bus_opt
+nice -n 10 .venv/bin/python tools/run_baseline.py \
+  --classpath "$(pwd)/matsim_bin/matsim-example-project-0.0.1-SNAPSHOT.jar" \
+  --stm-info-dir "$(pwd)/scenario/STM_INFO" \
+  --xmx 4g \
+  --threads 2 \
+  --seeds 1
+\end{lstlisting}
+
+\section{Otimização Multiobjetivo (NSGA-II, MOEA/D e SAEA)}
+Consulta os argumentos de orçamento/algoritmo e executa a busca acoplada ao MATSim:
+\begin{lstlisting}
+cd ~/Códigos/bus_opt
+
+# Consultar opções de linha de comando:
+.venv/bin/python tools/run_optimization.py --help
+
+# Executar otimização (ajuste algoritmos, população e avaliações conforme o --help):
+nice -n 10 .venv/bin/python tools/run_optimization.py \
+  --classpath "$(pwd)/matsim_bin/matsim-example-project-0.0.1-SNAPSHOT.jar" \
+  --stm-info-dir "$(pwd)/scenario/STM_INFO" \
+  --xmx 4g \
+  --threads 2
+\end{lstlisting}
+
+\section{Cálculo de Métricas e Plotagem dos Gráficos}
+Consolida hipervolume, IGD, fronteiras de Pareto e figuras comparativas a partir dos registros salvos:
+\begin{lstlisting}
+cd ~/Códigos/bus_opt
+
+# Consultar opções de entrada e diretório de saída:
+.venv/bin/python tools/plot_results.py --help
+
+# Gerar tabelas e figuras finais:
+.venv/bin/python tools/plot_results.py
+\end{lstlisting}
+
+\end{document}

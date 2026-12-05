@@ -1,0 +1,35 @@
+[
+  {
+    "algorithm": "nsga2",
+    "seed": 42,
+    "hv": 0.8948365791376967,
+    "igd": 0.23566377725682483,
+    "feasibility_rate": 0.875,
+    "mean_cv": 0.007032667876588014,
+    "n_total": 8,
+    "n_feasible": 7,
+    "n_front": 2
+  },
+  {
+    "algorithm": "moead",
+    "seed": 42,
+    "hv": 0.8014075092370029,
+    "igd": 0.3595669411793183,
+    "feasibility_rate": 1.0,
+    "mean_cv": 0.0,
+    "n_total": 8,
+    "n_feasible": 8,
+    "n_front": 2
+  },
+  {
+    "algorithm": "saea",
+    "seed": 42,
+    "hv": 0.8266448139985129,
+    "igd": 0.5744971805066598,
+    "feasibility_rate": 0.8333333333333334,
+    "mean_cv": 0.003327283726557771,
+    "n_total": 6,
+    "n_feasible": 5,
+    "n_front": 1
+  }
+]

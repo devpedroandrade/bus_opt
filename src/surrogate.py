@@ -1,12 +1,24 @@
-"""Modelo substituto neural (ensemble de MLPRegressor do scikit-learn) e otimizador SAEA.
+"""Modelo substituto neural (ensemble de MLPRegressor do scikit-learn) e otimizadores assistidos por ele.
 
 Entrada do substituto: vetor concatenado [y, n_eff.ravel()] (linhas ativas e frota efetiva).
 Saídas preditas: (Z1_min, avg_score, coverage). O objetivo Z2 e as restrições estáticas
 (R_min, R_max, headway) são exatos via ``ev.static(y, n)`` e nunca são aproximados pela rede.
+
+Algoritmos assistidos (prefixo ``SG-``), com o mesmo substituto e o mesmo orçamento de simulações reais:
+
+* ``sg-nsga2``: pool ampliado de filhos por cruzamento/mutação; a pré-seleção usa o ranking restrito de
+  não-dominância (NSGA-II) sobre os objetivos adquiridos (LCB/UCB controlada por ``beta``);
+* ``sg-moead``: pool de filhos gerado na vizinhança dos subproblemas; a pré-seleção usa os pesos, a
+  vizinhança, a função escalar e a regra de substituição de Deb do MOEA/D.
+
+Só os candidatos pré-selecionados chegam ao MATSim; a fronteira final contém apenas soluções viáveis
+medidas no simulador (``measured=True``).
 """
 from dataclasses import dataclass
 import json
 from pathlib import Path
+import time
+from types import SimpleNamespace
 import warnings
 
 import numpy as np
@@ -23,7 +35,14 @@ from evaluator import G_KEYS
 from individual import Individual
 from metrics import feasibility_rate, mean_cv
 from operators import MUT_PROBS, SearchSpace, init_population, mutate, repair_individual, reproduce
-from optimizers import OptimizationResult
+from optimizers import (
+    SG_ALGOS,
+    OptimizationResult,
+    _extract_aligned_front,
+    moead_components,
+    moead_replace_mask,
+    moead_scalarize,
+)
 
 TARGET_NAMES = ("z1_min", "avg_score", "coverage")
 
@@ -265,10 +284,13 @@ def _constrained_nds_rank(F, CV):
     return np.asarray(ranked, dtype=int)
 
 
-def rank_candidates_with_surrogate(candidates, ev, surrogate, beta=0.5):
-    """Ranqueia candidatos usando Z2/restrições estáticas exatas + predição LCB do substituto."""
+def evaluate_candidates_with_surrogate(candidates, ev, surrogate, beta=0.5):
+    """Objetivos adquiridos e violação prevista dos candidatos: Z1 por LCB, Z2 e restrições estáticas exatos.
+
+    Devolve ``(F_acq, CV_pred)`` com ``F_acq`` de forma (N, 2) = (Z1 adquirido, Z2 exato).
+    """
     if not candidates:
-        return np.zeros(0, dtype=int), np.zeros((0, 2), dtype=float), np.zeros(0, dtype=float)
+        return np.zeros((0, 2), dtype=float), np.zeros(0, dtype=float)
 
     mask = ev.base.mask
     ref_pt = float(ev.ref["pt_users"])
@@ -294,9 +316,36 @@ def rank_candidates_with_surrogate(candidates, ev, surrogate, beta=0.5):
         g_vec = np.asarray([g_all[k] for k in G_KEYS], dtype=float)
         F_acq[i] = [z1_acq[i], float(st["z2_km"])]
         CV_pred[i] = float(np.sum(np.maximum(0.0, g_vec)))
+    return F_acq, CV_pred
 
+
+def rank_candidates_with_surrogate(candidates, ev, surrogate, beta=0.5):
+    """Ranqueia candidatos usando Z2/restrições estáticas exatas + predição LCB do substituto."""
+    if not candidates:
+        return np.zeros(0, dtype=int), np.zeros((0, 2), dtype=float), np.zeros(0, dtype=float)
+    F_acq, CV_pred = evaluate_candidates_with_surrogate(candidates, ev, surrogate, beta=beta)
     order = _constrained_nds_rank(F_acq, CV_pred)
     return order, F_acq, CV_pred
+
+
+def replacement_gain(fv_off, cv_off, fv_pop, cv_pop):
+    """Ganho relativo, em [0, 1], por vizinho que o filho substituiria pela regra de Deb do MOEA/D.
+
+    Vizinho inviável trocado por filho viável vale 1; ganho de violação e de valor escalar são relativos
+    ao vizinho. Vizinhos não substituídos valem 0, e a soma dos ganhos é o valor do candidato.
+    """
+    fv_off = np.asarray(fv_off, dtype=float)
+    fv_pop = np.asarray(fv_pop, dtype=float)
+    cv_pop = np.asarray(cv_pop, dtype=float)
+    gain = np.zeros(len(fv_pop), dtype=float)
+    for i in np.flatnonzero(moead_replace_mask(fv_off, cv_off, fv_pop, cv_pop)):
+        if cv_off <= 0.0 and cv_pop[i] > 0.0:
+            gain[i] = 1.0
+        elif cv_pop[i] > 0.0:
+            gain[i] = (cv_pop[i] - cv_off) / cv_pop[i]
+        else:
+            gain[i] = (fv_pop[i] - fv_off[i]) / max(abs(fv_pop[i]), 1e-12)
+    return np.clip(gain, 0.0, 1.0)
 
 
 def _pheno_key(ind):
@@ -306,7 +355,9 @@ def _pheno_key(ind):
 
 
 @dataclass
-class SAEAConfig:
+class SGConfig:
+    """Parâmetros compartilhados pelo SG-NSGA-II e pelo SG-MOEA/D (substituto e orçamento de simulações reais)."""
+
     pop_size: int = 20
     n_gen: int = 10
     max_evals: int = None
@@ -320,9 +371,300 @@ class SAEAConfig:
     pc: float = 0.9
     pm: float = 0.2
     probs: tuple = MUT_PROBS
+    n_neighbors: int = 15
+    prob_neighbor_mating: float = 0.9
+
+    def budget(self):
+        """Devolve ``(total, inicial, por_geração)`` de simulações reais (metade de ``pop_size * n_gen`` por padrão)."""
+        total = self.max_evals if self.max_evals is not None else max(self.pop_size + 4, (self.pop_size * self.n_gen) // 2)
+        n_init = self.init_evals if self.init_evals is not None else min(max(self.pop_size, total // 3), total)
+        per_gen = (
+            self.evals_per_gen
+            if self.evals_per_gen is not None
+            else max(2, int(np.ceil((total - n_init) / max(self.n_gen, 1))))
+        )
+        return total, n_init, per_gen
 
 
-def run_saea(
+class _SurrogateRun:
+    """Estado e etapas comuns do ciclo assistido: orçamento, simulações reais, substituto e fronteira final."""
+
+    def __init__(self, ev, cfg, seed, workers):
+        self.ev = ev
+        self.cfg = cfg
+        self.seed = seed
+        self.workers = workers
+        self.rng = np.random.default_rng(seed)
+        self.sp = SearchSpace.from_evaluator(ev)
+        self.total_budget, self.n_init, self.per_gen = cfg.budget()
+        self.all_inds = []
+        self.all_results = []
+        self.gen_summary = []
+        self.evaluated_keys = set()
+        self.surrogate = SurrogateEnsemble(n_models=cfg.n_models, epochs=cfg.epochs, seed=seed)
+
+    @property
+    def remaining(self):
+        return self.total_budget - len(self.all_results)
+
+    @property
+    def pool_target(self):
+        return max(self.per_gen * self.cfg.pool_multiplier, self.cfg.pop_size * 2)
+
+    def evaluate(self, inds):
+        """Simula no MATSim (ou recupera do cache) e registra indivíduos e resultados reais."""
+        if not inds:
+            return []
+        res = self.ev.evaluate_many(inds, workers=self.workers, seed=self.ev.cfg.seed)
+        for ind, r in zip(inds, res):
+            self.all_inds.append(ind.copy())
+            self.all_results.append(r)
+            self.evaluated_keys.add(_pheno_key(ind))
+        return res
+
+    def record(self, gen, results):
+        good = [r for r in results if r.feasible and r.measured]
+        self.gen_summary.append({
+            "gen": gen,
+            "n_eval": len(results),
+            "n_feasible": len(good),
+            "feasibility_rate": feasibility_rate(results),
+            "mean_cv": mean_cv(results),
+            "min_z1": float(min(r.f[0] for r in good)) if good else None,
+            "min_z2": float(min(r.f[1] for r in good)) if good else None,
+        })
+
+    def retrain(self):
+        X_tr, Y_tr = extract_training_data(self.all_inds, self.all_results, self.ev)
+        if len(X_tr) >= 2:
+            self.surrogate.fit(X_tr, Y_tr)
+
+    def initial_sampling(self):
+        """Amostragem inicial (baseline + vizinhança + lognormal), avaliada de forma exata, e 1º treino."""
+        pop_size = self.cfg.pop_size
+        candidates = init_population(self.sp, max(self.n_init, pop_size), self.rng)
+        candidates.extend(sample_around_baseline(self.sp, self.n_init, self.rng))
+        unique, seen = [], set()
+        for ind in candidates:
+            k = _pheno_key(ind)
+            if k not in seen:
+                seen.add(k)
+                unique.append(ind)
+            if len(unique) >= self.n_init:
+                break
+        self.record(0, self.evaluate(unique))
+        self.retrain()
+
+    def add_to_pool(self, kids, pool, owners, pool_keys, owner=None):
+        """Acrescenta filhos ainda não avaliados nem presentes no pool, até ``pool_target``."""
+        for kid in kids:
+            k = _pheno_key(kid)
+            if k not in self.evaluated_keys and k not in pool_keys:
+                pool_keys.add(k)
+                pool.append(kid)
+                owners.append(owner)
+            if len(pool) >= self.pool_target:
+                break
+
+    def finish(self, algorithm, t0, return_diagnostics):
+        holder = SimpleNamespace(all_individuals=self.all_inds, all_results=self.all_results)
+        front_f, front_inds = _extract_aligned_front(holder)
+        opt_res = OptimizationResult(
+            algorithm=algorithm,
+            seed=self.seed,
+            pop_size=self.cfg.pop_size,
+            n_gen=self.cfg.n_gen,
+            front_f=front_f,
+            front_individuals=front_inds,
+            all_results=self.all_results,
+            gen_summary=self.gen_summary,
+            runtime_s=float(time.perf_counter() - t0),
+        )
+        if return_diagnostics:
+            X_tr, Y_tr = extract_training_data(self.all_inds, self.all_results, self.ev)
+            val_metrics = cross_validate_surrogate(
+                X_tr, Y_tr, k_folds=5, seed=self.seed, n_models=self.cfg.n_models, epochs=self.cfg.epochs
+            )
+            return opt_res, self.surrogate, val_metrics
+        return opt_res
+
+
+class _SGNSGA2Strategy:
+    """Seleção de pais por ranking restrito de não-dominância e pré-seleção do pool por NSGA-II."""
+
+    name = "sg-nsga2"
+
+    def __init__(self, cfg):
+        self.cfg = cfg
+
+    def start(self, run):
+        pass
+
+    def make_pool(self, run):
+        cfg, rng = self.cfg, run.rng
+        F_all = np.asarray([r.f for r in run.all_results], dtype=float)
+        CV_all = np.asarray([r.cv for r in run.all_results], dtype=float)
+        parent_order = _constrained_nds_rank(F_all, CV_all)[: cfg.pop_size]
+        parents = [run.all_inds[i] for i in parent_order]
+
+        pool, owners, pool_keys = [], [], set()
+        attempts = 0
+        while len(pool) < run.pool_target and attempts < run.pool_target * 4:
+            attempts += 1
+            if len(parents) >= 2:
+                i1, i2 = rng.choice(len(parents), size=2, replace=False)
+                j1, j2 = rng.choice(len(parents), size=2, replace=False)
+                kids = reproduce(
+                    run.sp, parents[min(i1, i2)], parents[min(j1, j2)], rng, pm=cfg.pm, pc=cfg.pc, probs=cfg.probs
+                )
+            else:
+                kids = sample_around_baseline(run.sp, 2, rng)
+            run.add_to_pool(kids, pool, owners, pool_keys)
+        return pool, owners
+
+    def select(self, run, pool, owners, k):
+        if not run.surrogate.is_fitted:
+            return list(range(k))
+        ranked_idx, _, _ = rank_candidates_with_surrogate(pool, run.ev, run.surrogate, beta=self.cfg.beta)
+        return [int(i) for i in ranked_idx[:k]]
+
+    def update(self, run, chosen, owners, results):
+        pass
+
+
+class _SGMOEADStrategy:
+    """Pesos, vizinhança, função escalar e substituição de Deb do MOEA/D para pré-selecionar candidatos.
+
+    A população do MOEA/D guarda um indivíduo REAL por subproblema (valores medidos no MATSim). Cada filho do
+    pool nasce na vizinhança de um subproblema; seu valor na pré-seleção é o ganho previsto de substituição
+    dos vizinhos (``replacement_gain``) com os objetivos adquiridos do substituto.
+    """
+
+    name = "sg-moead"
+
+    def __init__(self, cfg):
+        self.cfg = cfg
+
+    def start(self, run):
+        self.weights, self.neighbors, self.decomposition = moead_components(
+            run.ev, run.sp, self.cfg.pop_size, self.cfg.n_neighbors
+        )
+        F = np.asarray([r.f for r in run.all_results], dtype=float)
+        CV = np.asarray([r.cv for r in run.all_results], dtype=float)
+        measured = np.asarray([r.measured for r in run.all_results], dtype=bool)
+        self.ideal = (F[measured] if measured.any() else F).min(axis=0)
+
+        assigned = self._assign_initial(F, CV)
+        self.pop_inds = [run.all_inds[i].copy() for i in assigned]
+        self.pop_F = F[assigned].copy()
+        self.pop_CV = CV[assigned].copy()
+
+    def _scalar(self, F, W):
+        return moead_scalarize(self.decomposition, F, W, self.ideal)
+
+    def _assign_initial(self, F, CV):
+        """Atribui a cada subproblema a melhor amostra inicial ainda livre (viáveis antes das inviáveis)."""
+        free = list(range(len(F)))
+        assigned = []
+        for w in self.weights:
+            cand = np.asarray(free if free else range(len(F)), dtype=int)
+            fv = self._scalar(F[cand], np.repeat(w[None, :], len(cand), axis=0))
+            key = np.where(CV[cand] <= 0.0, fv, fv.max() + 1.0 + CV[cand])
+            j = int(cand[np.argmin(key)])
+            assigned.append(j)
+            if j in free:
+                free.remove(j)
+        return np.asarray(assigned, dtype=int)
+
+    def make_pool(self, run):
+        cfg, rng = self.cfg, run.rng
+        n_sub = len(self.weights)
+        visit = rng.permutation(n_sub)
+        pool, owners, pool_keys = [], [], set()
+        attempts = 0
+        while len(pool) < run.pool_target and attempts < run.pool_target * 4:
+            k = int(visit[attempts % n_sub])
+            attempts += 1
+            mating = self.neighbors[k] if rng.random() < cfg.prob_neighbor_mating else np.arange(n_sub)
+            a, b = rng.choice(mating, size=2, replace=len(mating) < 2)
+            kids = reproduce(
+                run.sp, self.pop_inds[a], self.pop_inds[b], rng, pm=cfg.pm, pc=cfg.pc, probs=cfg.probs
+            )
+            run.add_to_pool(kids, pool, owners, pool_keys, owner=k)
+        return pool, owners
+
+    def select(self, run, pool, owners, k):
+        if not run.surrogate.is_fitted:
+            return list(range(k))
+        F_acq, CV_pred = evaluate_candidates_with_surrogate(pool, run.ev, run.surrogate, beta=self.cfg.beta)
+        value = np.zeros(len(pool), dtype=float)
+        own_fv = np.zeros(len(pool), dtype=float)
+        for c, sub in enumerate(owners):
+            N = self.neighbors[sub]
+            W = self.weights[N]
+            fv_off = self._scalar(np.repeat(F_acq[c][None, :], len(N), axis=0), W)
+            fv_pop = self._scalar(self.pop_F[N], W)
+            value[c] = replacement_gain(fv_off, CV_pred[c], fv_pop, self.pop_CV[N]).sum()
+            own_fv[c] = fv_off[0]
+
+        order = np.lexsort((own_fv, CV_pred, -value))
+        picked, used = [], set()
+        for i in order:
+            if owners[i] not in used:
+                picked.append(int(i))
+                used.add(owners[i])
+            if len(picked) == k:
+                return picked
+        for i in order:
+            if int(i) not in picked:
+                picked.append(int(i))
+            if len(picked) == k:
+                break
+        return picked
+
+    def update(self, run, chosen, owners, results):
+        """Atualiza o ponto ideal e a vizinhança com os valores REAIS dos filhos simulados."""
+        for ind, sub, res in zip(chosen, owners, results):
+            f = np.asarray(res.f, dtype=float)
+            if res.measured:
+                self.ideal = np.minimum(self.ideal, f)
+            N = self.neighbors[sub]
+            W = self.weights[N]
+            fv_pop = self._scalar(self.pop_F[N], W)
+            fv_off = self._scalar(np.repeat(f[None, :], len(N), axis=0), W)
+            for idx in N[moead_replace_mask(fv_off, res.cv, fv_pop, self.pop_CV[N])]:
+                self.pop_inds[idx] = ind.copy()
+                self.pop_F[idx] = f
+                self.pop_CV[idx] = res.cv
+
+
+def _run_surrogate_assisted(ev, strategy, cfg, seed, workers, return_diagnostics):
+    """Ciclo comum: amostragem inicial exata, pool de filhos, pré-seleção pelo substituto e retreino."""
+    t0 = time.perf_counter()
+    run = _SurrogateRun(ev, cfg, seed, workers)
+    run.initial_sampling()
+    strategy.start(run)
+
+    for gen in range(1, cfg.n_gen + 1):
+        if run.remaining <= 0:
+            break
+        pool, owners = strategy.make_pool(run)
+        if not pool:
+            break
+        k_select = min(run.per_gen, run.remaining, len(pool))
+        picked = strategy.select(run, pool, owners, k_select)
+        chosen = [pool[i] for i in picked]
+        results = run.evaluate(chosen)
+        strategy.update(run, chosen, [owners[i] for i in picked], results)
+        run.record(gen, results)
+
+        if gen % max(1, cfg.retrain_every) == 0 or run.remaining <= 0:
+            run.retrain()
+
+    return run.finish(strategy.name, t0, return_diagnostics)
+
+
+def run_sg_nsga2(
     ev,
     pop_size=20,
     n_gen=10,
@@ -341,156 +683,60 @@ def run_saea(
     epochs=250,
     return_diagnostics=False,
 ):
-    """Executa o Algoritmo Evolucionário Assistido por Modelo Substituto (SAEA).
+    """Executa o NSGA-II assistido por modelo substituto (SG-NSGA-II).
 
     Usa orçamento reduzido de simulações reais (por padrão metade de ``pop_size * n_gen``),
     ranqueando um pool maior de filhos pelo ensemble neural e simulando apenas os melhores.
     """
-    import time
-    from optimizers import _extract_aligned_front
-
-    t0 = time.perf_counter()
-    rng = np.random.default_rng(seed)
-    sp = SearchSpace.from_evaluator(ev)
-
-    total_budget = max_evals if max_evals is not None else max(pop_size + 4, (pop_size * n_gen) // 2)
-    n_init = init_evals if init_evals is not None else min(max(pop_size, total_budget // 3), total_budget)
-    per_gen = (
-        evals_per_gen
-        if evals_per_gen is not None
-        else max(2, int(np.ceil((total_budget - n_init) / max(n_gen, 1))))
+    cfg = SGConfig(
+        pop_size=pop_size, n_gen=n_gen, max_evals=max_evals, init_evals=init_evals, evals_per_gen=evals_per_gen,
+        pool_multiplier=pool_multiplier, retrain_every=retrain_every, beta=beta, n_models=n_models,
+        epochs=epochs, pc=pc, pm=pm, probs=probs,
     )
+    return _run_surrogate_assisted(ev, _SGNSGA2Strategy(cfg), cfg, seed, workers, return_diagnostics)
 
-    all_inds = []
-    all_results = []
-    gen_summary = []
-    evaluated_keys = set()
 
-    def _eval_batch(inds):
-        if not inds:
-            return []
-        res = ev.evaluate_many(inds, workers=workers, seed=ev.cfg.seed)
-        for ind, r in zip(inds, res):
-            all_inds.append(ind.copy())
-            all_results.append(r)
-            evaluated_keys.add(_pheno_key(ind))
-        return res
+def run_sg_moead(
+    ev,
+    pop_size=20,
+    n_gen=10,
+    seed=42,
+    workers=1,
+    pc=0.9,
+    pm=0.2,
+    probs=MUT_PROBS,
+    max_evals=None,
+    init_evals=None,
+    evals_per_gen=None,
+    pool_multiplier=4,
+    retrain_every=2,
+    beta=0.5,
+    n_models=5,
+    epochs=250,
+    n_neighbors=15,
+    prob_neighbor_mating=0.9,
+    return_diagnostics=False,
+):
+    """Executa o MOEA/D assistido por modelo substituto (SG-MOEA/D).
 
-    # 1. Amostragem inicial (baseline + vizinhança + lognormal)
-    init_candidates = init_population(sp, max(n_init, pop_size), rng)
-    init_candidates.extend(sample_around_baseline(sp, n_init, rng))
-    unique_init = []
-    seen_init = set()
-    for ind in init_candidates:
-        k = _pheno_key(ind)
-        if k not in seen_init:
-            seen_init.add(k)
-            unique_init.append(ind)
-        if len(unique_init) >= n_init:
-            break
-
-    g0_res = _eval_batch(unique_init)
-    g0_good = [r for r in g0_res if r.feasible and r.measured]
-    gen_summary.append({
-        "gen": 0,
-        "n_eval": len(g0_res),
-        "n_feasible": len(g0_good),
-        "feasibility_rate": feasibility_rate(g0_res),
-        "mean_cv": mean_cv(g0_res),
-        "min_z1": float(min(r.f[0] for r in g0_good)) if g0_good else None,
-        "min_z2": float(min(r.f[1] for r in g0_good)) if g0_good else None,
-    })
-
-    surrogate = SurrogateEnsemble(n_models=n_models, epochs=epochs, seed=seed)
-    X_tr, Y_tr = extract_training_data(all_inds, all_results, ev)
-    if len(X_tr) >= 2:
-        surrogate.fit(X_tr, Y_tr)
-
-    # 2. Ciclo evolutivo assistido pelo substituto
-    for gen in range(1, n_gen + 1):
-        rem_budget = total_budget - len(all_results)
-        if rem_budget <= 0:
-            break
-
-        F_all = np.asarray([r.f for r in all_results], dtype=float)
-        CV_all = np.asarray([r.cv for r in all_results], dtype=float)
-        parent_order = _constrained_nds_rank(F_all, CV_all)[:pop_size]
-        parents = [all_inds[i] for i in parent_order]
-        parent_rank = {idx: pos for pos, idx in enumerate(range(len(parents)))}
-
-        pool_target = max(per_gen * pool_multiplier, pop_size * 2)
-        pool = []
-        pool_keys = set()
-        attempts = 0
-        while len(pool) < pool_target and attempts < pool_target * 4:
-            attempts += 1
-            if len(parents) >= 2:
-                i1, i2 = rng.choice(len(parents), size=2, replace=False)
-                j1, j2 = rng.choice(len(parents), size=2, replace=False)
-                p1 = parents[i1 if parent_rank[i1] < parent_rank[i2] else i2]
-                p2 = parents[j1 if parent_rank[j1] < parent_rank[j2] else j2]
-                kids = reproduce(sp, p1, p2, rng, pm=pm, pc=pc, probs=probs)
-            else:
-                kids = sample_around_baseline(sp, 2, rng)
-
-            for kid in kids:
-                k = _pheno_key(kid)
-                if k not in evaluated_keys and k not in pool_keys:
-                    pool_keys.add(k)
-                    pool.append(kid)
-                if len(pool) >= pool_target:
-                    break
-
-        if not pool:
-            break
-
-        k_select = min(per_gen, rem_budget, len(pool))
-        if surrogate.is_fitted:
-            ranked_idx, _, _ = rank_candidates_with_surrogate(pool, ev, surrogate, beta=beta)
-            chosen = [pool[i] for i in ranked_idx[:k_select]]
-        else:
-            chosen = pool[:k_select]
-
-        g_res = _eval_batch(chosen)
-        g_good = [r for r in g_res if r.feasible and r.measured]
-        gen_summary.append({
-            "gen": gen,
-            "n_eval": len(g_res),
-            "n_feasible": len(g_good),
-            "feasibility_rate": feasibility_rate(g_res),
-            "mean_cv": mean_cv(g_res),
-            "min_z1": float(min(r.f[0] for r in g_good)) if g_good else None,
-            "min_z2": float(min(r.f[1] for r in g_good)) if g_good else None,
-        })
-
-        if gen % max(1, retrain_every) == 0 or len(all_results) >= total_budget:
-            X_tr, Y_tr = extract_training_data(all_inds, all_results, ev)
-            if len(X_tr) >= 2:
-                surrogate.fit(X_tr, Y_tr)
-
-    # 3. Extração da fronteira exclusivamente dos pontos reais viáveis não-dominados
-    class _Holder:
-        pass
-
-    holder = _Holder()
-    holder.all_individuals = all_inds
-    holder.all_results = all_results
-    front_f, front_inds = _extract_aligned_front(holder)
-
-    runtime_s = float(time.perf_counter() - t0)
-    opt_res = OptimizationResult(
-        algorithm="saea",
-        seed=seed,
-        pop_size=pop_size,
-        n_gen=n_gen,
-        front_f=front_f,
-        front_individuals=front_inds,
-        all_results=all_results,
-        gen_summary=gen_summary,
-        runtime_s=runtime_s,
+    Mesmo substituto, mesma aquisição (``beta``) e mesmo orçamento de simulações reais do SG-NSGA-II; a
+    pré-seleção do pool usa pesos, vizinhança, função escalar e substituição de Deb do MOEA/D.
+    """
+    cfg = SGConfig(
+        pop_size=pop_size, n_gen=n_gen, max_evals=max_evals, init_evals=init_evals, evals_per_gen=evals_per_gen,
+        pool_multiplier=pool_multiplier, retrain_every=retrain_every, beta=beta, n_models=n_models,
+        epochs=epochs, pc=pc, pm=pm, probs=probs, n_neighbors=n_neighbors,
+        prob_neighbor_mating=prob_neighbor_mating,
     )
-    if return_diagnostics:
-        X_tr, Y_tr = extract_training_data(all_inds, all_results, ev)
-        val_metrics = cross_validate_surrogate(X_tr, Y_tr, k_folds=5, seed=seed, n_models=n_models, epochs=epochs)
-        return opt_res, surrogate, val_metrics
-    return opt_res
+    return _run_surrogate_assisted(ev, _SGMOEADStrategy(cfg), cfg, seed, workers, return_diagnostics)
+
+
+SG_RUNNERS = {"sg-nsga2": run_sg_nsga2, "sg-moead": run_sg_moead}
+
+
+def run_sg_algorithm(ev, algo, **kwargs):
+    """Despacha para ``run_sg_nsga2`` ou ``run_sg_moead`` a partir do id do algoritmo."""
+    key = str(algo).lower().strip()
+    if key not in SG_RUNNERS:
+        raise ValueError(f"Algoritmo assistido desconhecido '{algo}': use {' ou '.join(repr(a) for a in SG_ALGOS)}")
+    return SG_RUNNERS[key](ev, **kwargs)

@@ -806,7 +806,7 @@ def render_report(S, ctx_args):
     if S["R01"]["status"] == "confirmado":
         todo.append("R01 confirmado: decida (a) demanda de dia inteiro ou (b) escopo restrito à faixa com demanda, e declare no texto.")
     if S["G3"]["status"] == "falha":
-        todo.append("G3 falhou: reduza execuções ou N_sim, ou adote o SAEA como método principal (guia, G3).")
+        todo.append("G3 falhou: reduza execuções ou N_sim, ou adote um algoritmo assistido por substituto (SG-NSGA-II ou SG-MOEA/D) como método principal (guia, G3).")
     if S["R20"]["status"] in ("atenção", "falha"):
         todo.append("R20: ver detalhe acima antes de fixar R.")
     todo.append("Se tudo estiver decidido: fechar o portão G1 e seguir para a P2 (R01, R05, R06, R07, R08, R13).")
