@@ -7,13 +7,13 @@
     <param name="numberOfThreads" value="2"/>
   </module>
   <module name="network">
-    <param name="inputNetworkFile" value="/home/pedro/Códigos/bus_opt/scenario/network.xml.gz"/>
+    <param name="inputNetworkFile" value="D:\Mestrado\MATSim_Python\bus_opt-main\scenario\network.xml.gz"/>
   </module>
   <module name="plans">
-    <param name="inputPlansFile" value="/home/pedro/Códigos/bus_opt/scenario/plans.xml"/>
+    <param name="inputPlansFile" value="D:\Mestrado\MATSim_Python\bus_opt-main\scenario\plans.xml"/>
   </module>
   <module name="controller">
-    <param name="outputDirectory" value="/home/pedro/Códigos/bus_opt/runs_teste/88fd31ef7fbc5633/output"/>
+    <param name="outputDirectory" value="D:\Mestrado\MATSim_Python\bus_opt-main\runs\3d7ec08e15b5a767\output"/>
     <param name="firstIteration" value="0"/>
     <param name="lastIteration" value="10"/>
     <param name="eventsFileFormat" value="xml"/>
@@ -60,7 +60,7 @@
         <param name="typicalDuration" value="08:00:00"/>
         <param name="minimalDuration" value="06:00:00"/>
         <param name="openingTime" value="07:00:00"/>
-        <param name="latestStartTime" value="09:00:00"/>
+        <param name="latestStartTime" value="17:00:00"/>
         <param name="closingTime" value="18:00:00"/>
       </parameterset>
       <parameterset type="activityParams">
@@ -86,7 +86,7 @@
         <param name="priority" value="1"/>
         <param name="typicalDuration" value="06:00:00"/>
         <param name="openingTime" value="07:00:00"/>
-        <param name="latestStartTime" value="07:00:00"/>
+        <param name="latestStartTime" value="17:00:00"/>
       </parameterset>
     </parameterset>
   </module>
@@ -95,23 +95,17 @@
     <parameterset type="strategysettings">
       <param name="strategyName" value="STMStrategy"/>
       <param name="weight" value="0.3"/>
-      <param name="subpopulation" value="student"/>
     </parameterset>
     <parameterset type="strategysettings">
       <param name="strategyName" value="ChangeExpBeta"/>
       <param name="weight" value="0.7"/>
-      <param name="subpopulation" value="student"/>
     </parameterset>
-    <parameterset type="strategysettings">
-      <param name="strategyName" value="ChangeExpBeta"/>
-      <param name="weight" value="1.0"/>
-      <param name="subpopulation" value="non-student"/>
-    </parameterset>
+
   </module>
   <module name="transit">
     <param name="useTransit" value="true"/>
-    <param name="transitScheduleFile" value="/home/pedro/Códigos/bus_opt/runs_teste/88fd31ef7fbc5633/transitSchedule.xml"/>
-    <param name="vehiclesFile" value="/home/pedro/Códigos/bus_opt/runs_teste/88fd31ef7fbc5633/transitVehicles.xml"/>
+    <param name="transitScheduleFile" value="D:\Mestrado\MATSim_Python\bus_opt-main\runs\3d7ec08e15b5a767\transitSchedule.xml"/>
+    <param name="vehiclesFile" value="D:\Mestrado\MATSim_Python\bus_opt-main\runs\3d7ec08e15b5a767\transitVehicles.xml"/>
     <param name="transitModes" value="pt"/>
   </module>
   <module name="STM">
@@ -122,5 +116,5 @@
     <param name="delta" value="500"/>
     <!-- Horários de início das aulas da UFBA -->
     <param name="arrivalTargets" value="25200,31800,38400,45000,46800,53400,60000,66600,73200,79800"/>
-  <param name="stmInfoDir" value="/home/pedro/Códigos/bus_opt/scenario/STM_INFO"/></module>
+  <param name="stmInfoDir" value="D:\Mestrado\MATSim_Python\bus_opt-main\scenario\STM_INFO"/></module>
 </config>

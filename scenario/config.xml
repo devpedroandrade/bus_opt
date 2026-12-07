@@ -10,7 +10,7 @@
     <param name="inputNetworkFile" value="network.xml.gz" />
   </module>
   <module name="plans">
-    <param name="inputPlansFile" value="plans_stm_subset.xml" />
+    <param name="inputPlansFile" value="plans.xml" />
   </module>
   <module name="controller">
     <param name="outputDirectory" value="outputDirectory" />
@@ -60,7 +60,7 @@
         <param name="typicalDuration" value="08:00:00" />
         <param name="minimalDuration" value="06:00:00" />
         <param name="openingTime" value="07:00:00" />
-        <param name="latestStartTime" value="09:00:00" />
+        <param name="latestStartTime" value="17:00:00" />
         <param name="closingTime" value="18:00:00" />
       </parameterset>
       <parameterset type="activityParams">
@@ -86,7 +86,7 @@
         <param name="priority" value="1" />
         <param name="typicalDuration" value="06:00:00" />
         <param name="openingTime" value="07:00:00" />
-        <param name="latestStartTime" value="07:00:00" />
+        <param name="latestStartTime" value="17:00:00" />
       </parameterset>
     </parameterset>
   </module>
@@ -95,18 +95,12 @@
     <parameterset type="strategysettings">
       <param name="strategyName" value="STMStrategy" />
       <param name="weight" value="0.3" />
-      <param name="subpopulation" value="student" />
     </parameterset>
     <parameterset type="strategysettings">
       <param name="strategyName" value="ChangeExpBeta" />
       <param name="weight" value="0.7" />
-      <param name="subpopulation" value="student" />
     </parameterset>
-    <parameterset type="strategysettings">
-      <param name="strategyName" value="ChangeExpBeta" />
-      <param name="weight" value="1.0" />
-      <param name="subpopulation" value="non-student" />
-    </parameterset>
+
   </module>
   <module name="transit">
     <param name="useTransit" value="true" />

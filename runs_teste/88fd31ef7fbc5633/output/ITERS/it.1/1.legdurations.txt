@@ -1,7 +1,0 @@
-pattern	0+	5+	10+	15+	20+	25+	30+	35+	40+	45+	50+	55+	60+
-home---pt interaction	28	0	1	0	0	0	0	0	0	0	0	0	0
-home---school	0	0	0	1	0	0	0	0	0	0	0	0	0
-pt interaction---pt interaction	4	9	7	4	4	0	1	0	0	0	0	0	0
-pt interaction---school	29	0	0	0	0	0	0	0	0	0	0	0	0
-
-average leg duration: 262.9886363636364 seconds = 00:04:22
