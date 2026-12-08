@@ -74,7 +74,7 @@ import subprocess
 import threading
 import time
 import warnings
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Optional
@@ -82,8 +82,8 @@ from typing import Optional
 import numpy as np
 from lxml import etree
 
-from decoder import decode, plan
-from individual import Individual
+from decoder import decode, plan, route_band_headway
+from individual import Individual, _split_yn
 from individual import phenotype_key          # noqa: F401  (reexportada de propósito)
 
 PARSER = etree.XMLParser(load_dtd=False, no_network=True, huge_tree=True)
@@ -178,22 +178,22 @@ def load_link_lengths(csv_path):
         return {r["link_id"]: float(r["length_m"]) for r in csv.DictReader(f)}
 
 
-def route_lengths_m(base, lengths, pairs=None):
-    """{(l, sentido): comprimento do traçado em metros}.
+def route_lengths_m(base, lengths, routes=None):
+    """``{route_index: comprimento do traçado em metros}`` para cada ``<transitRoute>``.
 
-    ``pairs``: restringe a esses (l, sentido); None = todos os do schedule. Calcule UMA vez
-    (``route_m = route_lengths_m(base, lengths)``) e passe a ``fleet_km`` para não refazer a
-    soma a cada indivíduo. Levanta KeyError, listando os links, se faltar algum no CSV.
+    ``routes``: iterável de índices de rota; None = todas as ``R`` rotas do schedule.
+    Calcule uma vez (``route_m = route_lengths_m(base, lengths)``) e passe a ``fleet_km``
+    para não refazer a soma a cada indivíduo. Levanta KeyError se faltar algum link no CSV.
     """
-    pairs = list(base.route_template) if pairs is None else list(pairs)
+    indices = range(base.R) if routes is None else routes
     out, missing = {}, set()
-    for ld in pairs:
-        links = base.route_template[ld][0]
+    for r in indices:
+        links = base.routes[r].links
         miss = [k for k in links if k not in lengths]
         if miss:
             missing.update(miss)
         else:
-            out[ld] = sum(lengths[k] for k in links)
+            out[r] = sum(lengths[k] for k in links)
     if missing:
         raise KeyError(f"{len(missing)} link(s) do traçado sem comprimento no CSV "
                        f"(ex.: {sorted(missing)[:5]})")
@@ -204,33 +204,48 @@ def fleet_km(base, deps, lengths, route_m=None):
     """Z2 = distância total da frota (km), CALCULADA, sem simular.
 
     Soma, para cada partida decodificada (saída de ``decoder.plan``), o comprimento
-    do traçado (soma dos links) do seu (linha, sentido). Como é uma função exata do
+    do traçado (soma dos links) da respectiva rota ``r``. Como é função exata do
     fenótipo, NÃO deve ser aprendida pelo substituto neural.
 
-    ``route_m``: resultado de ``route_lengths_m`` (opcional; sem ele, só os traçados que
-    aparecem em ``deps`` são somados, então linhas desativadas não precisam ter links no CSV).
+    ``route_m``: resultado de ``route_lengths_m`` (opcional; sem ele, só as rotas que
+    aparecem em ``deps`` são somadas, então rotas desativadas não precisam ter links no CSV).
     """
     if route_m is None:
-        route_m = route_lengths_m(base, lengths, {(x["l"], x["dir"]) for x in deps})
-    return sum(route_m[(x["l"], x["dir"])] for x in deps) / 1000.0
+        route_m = route_lengths_m(base, lengths, {x["r"] for x in deps})
+    return sum(route_m[x["r"]] for x in deps) / 1000.0
 
 
 def headways(base, deps):
-    """{(l, h): headway em segundos} das partidas decodificadas.
+    """``{(r, h): headway em segundos}`` das partidas decodificadas por ``(rota, faixa)``.
 
-    Para cada (linha, sentido, faixa) é o maior intervalo entre partidas consecutivas; por
-    (l, h) vale o pior sentido. Com UMA só partida na faixa não há intervalo: usa-se a janela
-    de serviço ``base.window[(l, h)][1]`` (o "período" da faixa). Medir nas partidas (e não pela
-    fórmula W / nº de partidas) faz a restrição refletir exatamente o que o MATSim recebe.
+    Para cada ``(r, h)`` é o maior intervalo entre partidas consecutivas; com uma só partida na
+    faixa não há intervalo e usa-se a janela de serviço ``base.window[(r, h)][1]``.
     """
     by = collections.defaultdict(list)
     for d in deps:
-        by[(d["l"], d["h"], d["dir"])].append(d["dep"])
+        by[(d["r"], d["h"])].append(d["dep"])
     out = {}
-    for (l, h, _), ts in by.items():
+    for (r, h), ts in by.items():
         ts.sort()
-        v = max(b - a for a, b in zip(ts, ts[1:])) if len(ts) > 1 else base.window[(l, h)][1]
-        out[(l, h)] = max(out.get((l, h), 0.0), v)
+        out[(r, h)] = max(b - a for a, b in zip(ts, ts[1:])) if len(ts) > 1 else base.window[(r, h)][1]
+    return out
+
+
+def itinerary_headways(base, deps):
+    """``{(itinerary_idx, h): headway real de corredor em segundos}`` agregando partidas por
+    itinerário físico (``base.route_itinerary``) e faixa horária.
+
+    Quando cada ``<transitRoute>`` já é um itinerário único (``base.K == base.R``), coincide com
+    ``headways()``. Quando várias ``<transitRoute>`` de viagem única compartilham o mesmo corredor
+    (ex.: 1463 rotas em 13 itinerários físicos), mede o maior intervalo real sentido pelo passageiro.
+    """
+    by = collections.defaultdict(list)
+    for d in deps:
+        by[(int(base.route_itinerary[d["r"]]), d["h"])].append(d["dep"])
+    out = {}
+    for (k, h), ts in by.items():
+        ts.sort()
+        out[(k, h)] = max(b - a for a, b in zip(ts, ts[1:])) if len(ts) > 1 else base.itinerary_window[(k, h)][1]
     return out
 
 
@@ -239,14 +254,14 @@ def headways(base, deps):
 # =====================================================================================
 @dataclass
 class EvalConfig:
-    """Parâmetros do avaliador. Os padrões das restrições vêm da baseline real
-    (7 linhas, 3 faixas, headway de 4,8 a 79 min); todos são decisões de projeto."""
+    """Parâmetros do avaliador em nível de rotas (``<transitRoute>``)."""
     # ---- restrições
-    r_min: Optional[int] = None          # None -> ceil(0.5 * L)  (7 linhas -> 4)
-    r_max: Optional[int] = None          # None -> L (y é binário: não dá para passar disso)
+    r_min: Optional[int] = None          # None -> ceil(0.5 * R)
+    r_max: Optional[int] = None          # None -> R (coluna 0 é binária)
+    max_fleet: Optional[int] = None      # teto global opcional de frota ativa simultânea por faixa
     headway_max_s: Optional[float] = None    # escalar fixo; None -> regra relativa abaixo
-    headway_factor: float = 2.0          # limite por (l, h) = max(hw_base, min(fator*hw_base, cap))
-    headway_cap_s: float = 3600.0        # ... e a baseline sempre cabe (linha 0117 já tem 79 min)
+    headway_factor: float = 2.0          # limite por (r, h) = max(hw_base, min(fator*hw_base, cap))
+    headway_cap_s: float = 3600.0        # ... e a baseline sempre cabe
     score_tol: float = 0.05              # AvgScore >= base - tol*|base|  (vale com base negativa)
     coverage_min: float = 0.95           # usuários de PT atendidos / os da baseline
     load_max: float = 1.0                # carga/capacidade (inerte: o QSim já limita o embarque)
@@ -263,8 +278,8 @@ class EvalConfig:
     extra_params: dict = field(default_factory=dict)   # {"STM.stmInfoDir": "/abs/stm_info"}
     require_stm_info: bool = True        # falha se o log disser n_routes=0 / loading=0
     metrics_source: str = "events"       # "events" (Z1/cobertura pelos eventos) | "fitness_json" (schema 2)
-    config_beside_template: bool = True  # roda com o config NA PASTA DO TEMPLATE (pastas relativas do
-                                         # STM, como stmInfoDir, resolvem como nas suas rodadas manuais)
+    unserved_wait_penalty_s: Optional[float] = None  # penalidade (s) para esperas sem embarque em Z1 (None = ignora)
+    config_beside_template: bool = False  # grava config dentro de run_dir (evita vazamento de .eval_*.xml em scenario/)
     # ---- comportamento
     skip_sim_if_static_infeasible: bool = True
     z1_penalty_factor: float = 3.0       # Z1 de quem não foi medido = fator * Z1 da baseline
@@ -458,21 +473,25 @@ def find_events(out_dir):
 
 
 def events_metrics(out_dir):
-    """Espera e embarques medidos nos EVENTOS (última iteração).
+    """Espera, embarques e esperas sem embarque (``unserved``) medidos nos EVENTOS (última iteração).
 
     Espera de um embarque = ``PersonEntersVehicle`` - ``waitingForPt`` da mesma pessoa. Motoristas
-    não têm ``waitingForPt`` (ignorados). Quem espera e nunca embarca fica de fora da espera média e
-    dos usuários (a perda aparece na cobertura). Devolve wait_s (soma), boardings, pt_users, file.
+    não têm ``waitingForPt`` (ignorados). Se um mesmo agente emitir novo ``waitingForPt`` sem ter
+    embarcado no anterior, o anterior é contabilizado em ``unserved`` (não é sobrescrito em silêncio).
+    Devolve ``{wait_s, boardings, pt_users, unserved, file}``.
     """
     path = find_events(out_dir)
-    waiting, users, total, boardings, seen = {}, set(), 0.0, 0, 0
+    waiting, users, total, boardings, abandoned, seen = {}, set(), 0.0, 0, 0, 0
     with _open(path) as f:
         for _, el in etree.iterparse(f, events=("end",), tag="event", load_dtd=False,
                                      no_network=True, huge_tree=True):
             seen += 1
             kind = el.get("type")
             if kind == "waitingForPt":
-                waiting[el.get("agent") or el.get("person")] = float(el.get("time"))
+                who = el.get("agent") or el.get("person")
+                if who in waiting:
+                    abandoned += 1
+                waiting[who] = float(el.get("time"))
             elif kind in ("PersonEntersVehicle", "PersonEntersPtVehicle"):
                 who = el.get("person")
                 t0 = waiting.pop(who, None)
@@ -483,7 +502,8 @@ def events_metrics(out_dir):
             _free(el)
     if seen == 0:
         raise EvaluationError(f"{path} não tem <event> (formato de eventos não é XML?)")
-    return dict(wait_s=total, boardings=boardings, pt_users=len(users), file=path)
+    return dict(wait_s=total, boardings=boardings, pt_users=len(users),
+                unserved=abandoned + len(waiting), file=path)
 
 
 def _optional_fitness(out_dir):
@@ -510,15 +530,20 @@ def _optional_fitness(out_dir):
         return {}
 
 
-def read_sim_metrics(out_dir, n_agents):
+def read_sim_metrics(out_dir, n_agents, unserved_wait_penalty_s=None):
     em = events_metrics(out_dir)
     score = read_score_stats(out_dir)
     if score is None:
         raise EvaluationError(f"{out_dir}/scorestats.csv ausente ou ilegível")
     opt = _optional_fitness(out_dir)
+    eff_wait_s = em["wait_s"]
+    eff_n = em["boardings"]
+    if unserved_wait_penalty_s is not None and em["unserved"] > 0:
+        eff_wait_s += float(unserved_wait_penalty_s) * em["unserved"]
+        eff_n += em["unserved"]
     return dict(
         schema="events",
-        avg_wait=(em["wait_s"] / em["boardings"] / 60.0) if em["boardings"] else 0.0,
+        avg_wait=(eff_wait_s / eff_n / 60.0) if eff_n else 0.0,
         vehicle_km_java=opt.get("vehicle_km"),
         avg_score_java=opt.get("avg_score"),
         baseline_score_java=opt.get("baseline_score"),
@@ -529,6 +554,7 @@ def read_sim_metrics(out_dir, n_agents):
         n_agents=int(n_agents),
         pt_users=em["pt_users"],
         n_boardings=em["boardings"],
+        unserved=em["unserved"],
         avg_score=score,
         score_source="scorestats.csv",
         events_file=Path(em["file"]).name,
@@ -582,11 +608,15 @@ class Evaluator:
         self.runs_dir.mkdir(parents=True, exist_ok=True)
         self.runner = runner or JavaRunner(self.cfg)
         self.route_m = route_lengths_m(base, lengths)
-        self.y0, self.n0 = base.encode_baseline()
-        self.hw0 = headways(base, plan(base, self.y0, self.n0)[0])
+        self.M0 = base.encode_baseline_matrix()
+        self.y0, self.n0 = self.M0[:, 0].copy(), self.M0[:, 1:].copy()
+        base_deps = plan(base, self.y0, self.n0)[0]
+        self.hw0 = headways(base, base_deps)
         self.hw_lim = headway_limits(self.hw0, self.cfg)
-        self.r_min = self.cfg.r_min if self.cfg.r_min is not None else math.ceil(0.5 * base.L)
-        self.r_max = self.cfg.r_max if self.cfg.r_max is not None else base.L
+        self.itin_hw0 = itinerary_headways(base, base_deps)
+        self.itin_hw_lim = headway_limits(self.itin_hw0, self.cfg)
+        self.r_min = self.cfg.r_min if self.cfg.r_min is not None else math.ceil(0.5 * base.R)
+        self.r_max = self.cfg.r_max if self.cfg.r_max is not None else base.R
         if self.cfg.metrics_source not in ("events", "fitness_json"):
             raise ValueError("metrics_source deve ser 'events' ou 'fitness_json'")
         self.n_agents = count_agents(self.plans) if self.cfg.metrics_source == "events" else None
@@ -609,35 +639,35 @@ class Evaluator:
         return h.hexdigest()[:12]
 
     def _headway_n_min(self):
-        """Matriz (L, H): menor n de cada gene que respeita o headway máximo (1 onde não há serviço).
+        """Matriz ``(R, H)``: menor ``n`` (``B_min``) de cada ``(rota, faixa)`` que respeita o headway
+        máximo (0 onde não há serviço na baseline).
 
-        O headway de (l, h) só depende de n[l, h], então cada gene é testado isolado (só a linha l
-        ativa). Use no REPARO e na inicialização: ``n = np.maximum(n, ev.n_min)`` torna a restrição
-        de headway satisfeita por construção (sem isso, só ~5% dos indivíduos aleatórios passam).
+        O headway de ``(r, h)`` depende exclusivamente de ``n[r, h]`` via ``route_band_headway``,
+        então o cálculo é O(R * H * n_max) e instantâneo mesmo para milhares de rotas.
         """
-        base, nm = self.base, np.ones((self.base.L, self.base.H), int)
-        n0 = np.where(base.mask, base.n_base, 1).astype(int)
-        for l in range(base.L):
-            yy = np.zeros(base.L, int)
-            yy[l] = 1
+        base = self.base
+        nm = np.zeros((base.R, base.H), dtype=int)
+        b_min = max(1, int(base.cfg.b_min))
+        for r in range(base.R):
+            n_hi = int(base.n_max[r])
             for h in range(base.H):
-                if not base.mask[l, h]:
+                if not base.mask[r, h]:
                     continue
-                for k in range(1, int(base.n_max[l]) + 1):
-                    nn = n0.copy()
-                    nn[l, h] = k
-                    if headways(base, plan(base, yy, nn)[0])[(l, h)] <= self.hw_lim[(l, h)] + 1e-6:
-                        nm[l, h] = k
+                lim = self.hw_lim[(r, h)]
+                for k in range(b_min, n_hi + 1):
+                    if route_band_headway(base, r, h, k) <= lim + 1e-6:
+                        nm[r, h] = k
                         break
                 else:
                     raise EvaluationError(
-                        f"headway máximo de {self.hw_lim[(l, h)]:.0f}s é inatingível na linha {base.lines[l]}, "
-                        f"faixa {h}, mesmo com n_max={base.n_max[l]}: aumente headway_max_s/headway_factor")
+                        f"headway máximo de {lim:.0f}s é inatingível na rota {base.routes[r].route_id}, "
+                        f"faixa {h}, mesmo com n_max={n_hi}: aumente headway_max_s/headway_factor")
         return nm
 
-    def key(self, y, n, seed=None):
+    def key(self, y, n=None, seed=None):
+        y_arr, n_arr = _split_yn(y, n)
         seed = self.cfg.seed if seed is None else seed
-        return phenotype_key(y, n, seed, mask=self.base.mask, tag=self.tag)
+        return phenotype_key(y_arr, n_arr, seed, mask=self.base.mask, tag=self.tag)
 
     def _lock_for(self, key):
         with self._glock:
@@ -659,25 +689,59 @@ class Evaluator:
         out = {}
         if self.cfg.metrics_source == "events":          # garante eventos gravados na ÚLTIMA iteração
             out[("controller", "writeEventsInterval")] = str(max(1, self._last_iteration()))
+        # Resolve STM.stmInfoDir automaticamente para <pasta_do_template>/STM_INFO se existir e não estiver no template
+        stm_default = self.template.resolve().parent / "STM_INFO"
+        if stm_default.is_dir():
+            tpl = etree.parse(str(self.template), PARSER)
+            if tpl.find("./module[@name='STM']/param[@name='stmInfoDir']") is None:
+                out[("STM", "stmInfoDir")] = str(stm_default)
         for k, v in self.cfg.extra_params.items():
             mod, name = k.split(".", 1)
             out[(mod, name)] = v
         return out
 
     # ------------------------------------------------------------------ camada estática
-    def static(self, y, n):
-        """Métricas exatas do fenótipo: Z2, nº de linhas ativas, headways, ciclos inviáveis."""
-        deps, warn = plan(self.base, y, n)
+    def static(self, y, n=None):
+        """Métricas exatas do fenótipo em nível de rotas: Z2, nº de rotas/linhas ativas,
+        frota efetiva por faixa, headways e ciclos inviáveis."""
+        y_raw, n_raw = _split_yn(y, n)
+        y_arr = (np.asarray(y_raw) != 0).astype(int)
+        n_arr = np.asarray(n_raw, dtype=int)
+        n_eff = np.where(self.base.mask, y_arr[:, None] * n_arr, 0)
+        deps, warn = plan(self.base, y_arr, n_arr)
         hw = headways(self.base, deps)
-        return dict(z2_km=fleet_km(self.base, deps, self.lengths, self.route_m),
-                    r_active=int(np.count_nonzero(y)), headway_s=hw,
-                    headway_max_s=max(hw.values()) if hw else 0.0,
-                    n_departures=len(deps), infeasible_cycles=len(warn))
+        itin_hw = itinerary_headways(self.base, deps)
+        lines_active = sum(1 for rs in self.base.line_routes.values() if any(y_arr[r] for r in rs))
+        fleet_by_band = [int(n_eff[:, h].sum()) for h in range(self.base.H)]
+        return dict(
+            z2_km=fleet_km(self.base, deps, self.lengths, self.route_m),
+            r_active=int(np.count_nonzero(y_arr)),
+            lines_active=int(lines_active),
+            fleet_by_band=fleet_by_band,
+            fleet_max=max(fleet_by_band) if fleet_by_band else 0,
+            headway_s=hw,
+            itin_headway_s=itin_hw,
+            headway_max_s=max(itin_hw.values()) if itin_hw else 0.0,
+            n_departures=len(deps),
+            infeasible_cycles=len(warn),
+        )
 
     def static_constraints(self, st):
-        L = self.base.L
-        g = {"R_min": (self.r_min - st["r_active"]) / L, "R_max": (st["r_active"] - self.r_max) / L}
+        R = self.base.R
+        r_max_g = (st["r_active"] - self.r_max) / R
+        if self.cfg.max_fleet is not None:
+            cap = max(int(self.cfg.max_fleet), 1)
+            fleet_g = (st["fleet_max"] - cap) / cap
+            if fleet_g > 0:
+                r_max_g = max(r_max_g, fleet_g)
+        g = {"R_min": (self.r_min - st["r_active"]) / R, "R_max": r_max_g}
         ex = [(v - self.hw_lim[k]) / self.hw_lim[k] for k, v in st["headway_s"].items()]
+        if self.base.K < self.base.R:
+            ex.extend(
+                (v - self.itin_hw_lim[k]) / self.itin_hw_lim[k]
+                for k, v in st.get("itin_headway_s", {}).items()
+                if k in self.itin_hw_lim
+            )
         g["headway"] = max(ex) if ex else 0.0
         return g
 
@@ -706,7 +770,7 @@ class Evaluator:
                     shutil.copy(beside, run_dir / "config.xml")
                     beside.unlink()
             if self.cfg.metrics_source == "events":
-                sim = read_sim_metrics(run_dir / "output", self.n_agents)
+                sim = read_sim_metrics(run_dir / "output", self.n_agents, self.cfg.unserved_wait_penalty_s)
             else:
                 sim = read_fitness(run_dir / "output", self.cfg)
             if self.cfg.require_stm_info:
@@ -729,7 +793,7 @@ class Evaluator:
                 f.write(line + "\n")
 
     # ------------------------------------------------------------------ baseline
-    def measure_reference(self, seeds=None):
+    def measure_reference(self, seeds=None, workers=1):
         """Mede a baseline REGULARIZADA, ``decode(encode(real))``, nas ``seeds`` e devolve o dict de
         referência (Z1, score, usuários de PT: média sobre as sementes). NÃO altera ``self.ref``.
 
@@ -737,7 +801,12 @@ class Evaluator:
         sementes (e a mesma quantidade delas) dos candidatos, senão compara-se uma média de R
         sementes com uma única observação. Reaproveita o cache em disco."""
         seeds = tuple(seeds or self.cfg.baseline_seeds)
-        sims = [self.simulate(self.y0, self.n0, s)[0] for s in seeds]
+        if workers <= 1 or len(seeds) <= 1:
+            sims = [self.simulate(self.y0, self.n0, s)[0] for s in seeds]
+        else:
+            with ThreadPoolExecutor(min(workers, len(seeds))) as ex:
+                futs = [ex.submit(self.simulate, self.y0, self.n0, s) for s in seeds]
+                sims = [f.result()[0] for f in futs]
         mean = lambda k: float(np.mean([s[k] for s in sims]))      # noqa: E731
         ref = dict(z1=mean("avg_wait"), score=mean("avg_score"), pt_users=mean("pt_users"),
                    n_agents=mean("n_agents"), z2_km=self.static(self.y0, self.n0)["z2_km"],
@@ -774,25 +843,28 @@ class Evaluator:
                           feasible=cv <= 1e-9, measured=measured, metrics=metrics,
                           runtime_s=round(time.time() - t0, 3), error=error)
 
-    def evaluate(self, y, n, seed=None):
-        """Avalia UM genótipo (y, n) -> ``EvalResult``. Linhas desativadas e genes dormentes são
-        tratados pelo decodificador e pela chave de cache."""
+    def evaluate(self, y, n=None, seed=None):
+        """Avalia UM genótipo ``M`` (R × (1+H)), ``Individual`` ou ``(y, n)`` -> ``EvalResult``.
+        Rotas desativadas (``M[i, 0] == 0``) e genes dormentes são tratados pela máscara de ativação."""
         if self.ref is None:
             raise EvaluationError("chame calibrate() antes de evaluate()")
         seed = self.cfg.seed if seed is None else seed
         t0 = time.time()
-        y = np.asarray(y).astype(int)
-        n = np.asarray(n).astype(int)
-        Individual(y, n).validate(n_max=self.base.n_max, r_min=0, r_max=self.base.L)
-        key = self.key(y, n, seed)
-        st = self.static(y, n)
+        y_raw, n_raw = _split_yn(y, n)
+        y_arr = np.asarray(y_raw, dtype=int)
+        n_arr = np.asarray(n_raw, dtype=int)
+        Individual(y_arr, n_arr).validate(
+            n_max=self.base.n_max, r_min=0, r_max=self.base.R, n_min=0, mask=self.base.mask
+        )
+        key = self.key(y_arr, n_arr, seed)
+        st = self.static(y_arr, n_arr)
         g = self.static_constraints(st)
-        metrics = {k: v for k, v in st.items() if k != "headway_s"}
+        metrics = {k: v for k, v in st.items() if k not in ("headway_s", "itin_headway_s")}
         z1_pen = self.cfg.z1_penalty_factor * self.ref["z1"]
         if self.cfg.skip_sim_if_static_infeasible and any(v > 0 for v in g.values()):
             return self._finish(key, "static_infeasible", seed, z1_pen, st["z2_km"], g, False, metrics, t0)
         try:
-            sim, fresh = self.simulate(y, n, seed)
+            sim, fresh = self.simulate(y_arr, n_arr, seed)
         except MatsimFailed as e:
             with self._glock:
                 self._fails += 1
@@ -807,6 +879,8 @@ class Evaluator:
         measured = sim["n_boardings"] > 0
         metrics.update({k: sim[k] for k in ("avg_wait", "avg_score", "pt_users", "n_agents", "n_boardings",
                                             "max_load_ratio")})
+        if "unserved" in sim:
+            metrics["unserved"] = sim["unserved"]
         metrics["coverage"] = sim["pt_users"] / self.ref["pt_users"]
         if sim.get("vehicle_km_java") is not None:                        # conferência: Python - Java =
             metrics["z2_km_java"] = sim["vehicle_km_java"]                # ~ soma do 1º link de cada partida
@@ -820,13 +894,15 @@ class Evaluator:
 
     @staticmethod
     def _yn(ind):
-        return (ind.y, ind.n) if hasattr(ind, "y") else (ind[0], ind[1])
+        if hasattr(ind, "y") and hasattr(ind, "n"):
+            return ind.y, ind.n
+        if isinstance(ind, np.ndarray) and ind.ndim == 2:
+            return ind[:, 0], ind[:, 1:]
+        return ind[0], ind[1]
 
     def evaluate_many(self, pop, workers=1, seed=None):
-        """Avalia uma população (lista de ``Individual`` ou de (y, n)). Indivíduos com a mesma chave
-        (mesmo fenótipo) são simulados UMA vez; a ordem do resultado é a da entrada.
-        ``workers`` > 1: threads (cada uma só espera um subprocesso Java); ajuste ``cfg.threads``
-        e ``-Xmx`` para não estourar CPU/memória."""
+        """Avalia uma população (lista de ``Individual``, matrizes ``M`` ou ``(y, n)``). Indivíduos
+        com a mesma chave (mesmo fenótipo) são simulados UMA vez; a ordem do resultado é a da entrada."""
         seed = self.cfg.seed if seed is None else seed
         items = [self._yn(p) for p in pop]
         keys = [self.key(np.asarray(y).astype(int), np.asarray(n).astype(int), seed) for y, n in items]
@@ -836,13 +912,23 @@ class Evaluator:
         if workers <= 1:
             res = {k: self.evaluate(*yn, seed=seed) for k, yn in uniq.items()}
         else:
-            with ThreadPoolExecutor(workers) as ex:
-                futs = {k: ex.submit(self.evaluate, *yn, seed) for k, yn in uniq.items()}
-                res = {k: f.result() for k, f in futs.items()}
+            res = {}
+            ex = ThreadPoolExecutor(workers)
+            fut_to_key = {ex.submit(self.evaluate, *yn, seed): k for k, yn in uniq.items()}
+            try:
+                for fut in as_completed(fut_to_key):
+                    res[fut_to_key[fut]] = fut.result()
+            except Exception:
+                for f in fut_to_key:
+                    f.cancel()
+                ex.shutdown(wait=False, cancel_futures=True)
+                raise
+            else:
+                ex.shutdown(wait=True)
         return [res[k] for k in keys]
 
     def evaluate_vector(self, v, seed=None):
         """Para o pymoo: vetor plano (``Individual.to_vector``) -> (F, G) com G no formato g <= 0."""
-        ind = Individual.from_vector(v, self.base.L, self.base.H)
+        ind = Individual.from_vector(v, self.base.R, self.base.H)
         r = self.evaluate(ind.y, ind.n, seed)
         return list(r.f), r.g_vector()

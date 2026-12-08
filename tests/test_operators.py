@@ -61,7 +61,7 @@ def test_reparo_deixa_tudo_estaticamente_viavel(ev, sp):
         sem += estatico_ok(ev, y, n) if sp.r_min <= y.sum() <= sp.r_max else 0
         y2, n2 = O.repair(sp, y, n, rng)
         com += estatico_ok(ev, y2, n2)
-        Individual(y2, n2).validate(n_max=sp.n_max, r_min=sp.r_min, r_max=sp.r_max)
+        Individual(y2, n2).validate(n_max=sp.n_max, r_min=sp.r_min, r_max=sp.r_max, n_min=sp.n_min, mask=sp.mask)
     assert com == 200 and sem < 100                 # sem reparo muitos violam; com reparo, nenhum
 
 
@@ -114,10 +114,11 @@ def test_cruzamento_de_pais_iguais_devolve_o_mesmo(sp):
 
 # ------------------------------------------------------------------------------- mutação
 def estado_meio(sp):
-    """Estado onde TODOS os operadores se aplicam: 1 linha desativada, n no meio dos limites."""
-    y = np.ones(sp.L, int)
+    """Estado onde TODOS os operadores se aplicam: 1 rota desativada, n no meio dos limites."""
+    y = np.ones(sp.R, int)
     y[0] = 0
-    n = np.maximum(sp.n_min + 1, np.minimum((sp.n_min + sp.n_max[:, None]) // 2, sp.n_max[:, None] - 1))
+    lo = np.maximum(sp.n_min, 1)
+    n = np.where(sp.mask, np.maximum(lo + 1, np.minimum((lo + sp.n_max[:, None]) // 2, sp.n_max[:, None] - 1)), 0)
     return Individual(y, n)
 
 
@@ -164,7 +165,7 @@ def test_mutacao_respeita_limites_de_linhas_e_de_n(sp):
     rng = np.random.default_rng(8)
     base = sp.baseline()                                  # todas ativas: act não se aplica
     assert all(O.mutate(sp, base, rng, pm=1.0)[1] != "act" for _ in range(100))
-    minimo = Individual(np.array([1] * sp.r_min + [0] * (sp.L - sp.r_min)), sp.n_min.copy())
+    minimo = Individual(np.array([1] * sp.r_min + [0] * (sp.R - sp.r_min)), np.where(sp.mask, np.maximum(sp.n_min, 1), 0))
     ops = {O.mutate(sp, minimo, rng, pm=1.0)[1] for _ in range(100)}
     assert "deact" not in ops and "inc" not in ops        # em r_min e em n_min nada disso se aplica
 

@@ -108,14 +108,14 @@ def test_write_config_parametro_ausente(tmp_path):
 
 # ------------------------------------------------------------------------------ Z2
 def test_fleet_km_bate_com_schedule_real(base, lengths):
-    """Baseline decodificado ~ distância do schedule real (diferença só da regularização)."""
+    """Baseline decodificado == distância exata do schedule real (mesmo nº de partidas por rota)."""
     y, n = base.encode_baseline()
     deps, _ = plan(base, y, n)
-    real_km = sum(sum(lengths[k] for k in t.links) for t in base.trips) / 1000
-    assert fleet_km(base, deps, lengths) == pytest.approx(real_km, rel=0.05)
+    real_km = sum(len(r.original_departures) * sum(lengths[k] for k in r.links) for r in base.routes) / 1000
+    assert fleet_km(base, deps, lengths) == pytest.approx(real_km, rel=1e-6)
 
 
-def test_fleet_km_desativar_linha_e_route_m_precalculado(base, lengths):
+def test_fleet_km_desativar_rota_e_route_m_precalculado(base, lengths):
     y, n = base.encode_baseline()
     d_all, _ = plan(base, y, n)
     y2 = y.copy()
@@ -127,8 +127,8 @@ def test_fleet_km_desativar_linha_e_route_m_precalculado(base, lengths):
 
 
 def test_fleet_km_link_ausente(base, lengths):
-    """Link faltando num traçado ATIVO -> KeyError listando os links; numa linha desativada, não importa."""
-    faltando = base.route_template[(0, "I")][0][0]
+    """Link faltando numa rota ATIVA -> KeyError listando os links; numa rota desativada, não importa."""
+    faltando = base.routes[0].links[0]
     parcial = {k: v for k, v in lengths.items() if k != faltando}
     y, n = base.encode_baseline()
     d_all, _ = plan(base, y, n)

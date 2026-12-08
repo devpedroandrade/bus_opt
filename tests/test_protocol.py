@@ -232,12 +232,12 @@ def test_referencia_roundtrip_igd_e_congelamento(tmp_path):
 
 def test_limites_analiticos_de_z2_sao_exatos(ev):
     z2_lo, z2_hi = P.z2_bounds(ev)
-    base, L = ev.base, ev.base.L
-    n_hi = np.repeat(base.n_max[:, None], base.H, axis=1)
-    assert z2_hi == pytest.approx(ev.static(np.ones(L, int), n_hi)["z2_km"])
-    # força bruta: o menor Z2 entre TODOS os conjuntos de linhas viáveis (n = n_min) coincide com z2_lo
-    n_lo = np.maximum(ev.n_min, 1)
-    melhor = min(ev.static(np.array(y), n_lo)["z2_km"] for y in itertools.product((0, 1), repeat=L)
+    base, R = ev.base, ev.base.R
+    n_hi = np.where(base.mask, base.n_max[:, None], 0)
+    assert z2_hi == pytest.approx(ev.static(np.ones(R, int), n_hi)["z2_km"])
+    # força bruta: o menor Z2 entre TODOS os conjuntos de rotas viáveis (n = n_min) coincide com z2_lo
+    n_lo = np.where(base.mask, np.maximum(ev.n_min, 1), 0)
+    melhor = min(ev.static(np.array(y), n_lo)["z2_km"] for y in itertools.product((0, 1), repeat=R)
                  if sum(y) >= ev.r_min)
     assert z2_lo == pytest.approx(melhor)
     # e nenhum indivíduo viável de verdade escapa da caixa

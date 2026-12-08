@@ -104,7 +104,8 @@ class MockMatsim:
 
     def __init__(self, base, nondeterministic=False):
         self.base, self.nondet = base, nondeterministic
-        w = base.c0.sum(axis=1) + 1e-9
+        # peso por <transitLine> (agregado das rotas da linha) para sorteio de preferência
+        w = np.array([sum(float(base.c0[r].sum()) for r in base.line_routes[ln]) for ln in base.lines], float) + 1e-9
         self.cum = np.cumsum(w / w.sum())
 
     @staticmethod
@@ -361,20 +362,28 @@ def stage_demand(ctx):
         if det is None:
             raise EvaluationError(f"sem p1_detail.json da baseline, semente {s}: veja p1_detail.err na pasta da execução")
         per_seed.append(dict(seed=s, **{k: v for k, v in det.items() if k not in ("fp_set", "fp_seq")}))
-    H, L = base.H, base.L
+    H = base.H
     bands = np.mean([[b["boardings"] for b in d["by_band"]] for d in per_seed], axis=0)
     line_names = sorted({ln for d in per_seed for ln in d["by_line"]})
     by_line = {ln: dict(boardings=float(np.mean([d["by_line"].get(ln, {}).get("boardings", 0) for d in per_seed])),
                         by_band=np.mean([d["by_line"].get(ln, {}).get("by_band", [0] * H) for d in per_seed], axis=0).tolist())
                for ln in line_names}
+    route_names = sorted({rt for d in per_seed for rt in d.get("by_route", {})})
+    by_route = {rt: dict(boardings=float(np.mean([d.get("by_route", {}).get(rt, {}).get("boardings", 0) for d in per_seed])),
+                         by_band=np.mean([d.get("by_route", {}).get(rt, {}).get("by_band", [0] * H) for d in per_seed], axis=0).tolist())
+                for rt in route_names}
     unmapped = float(np.mean([d["by_line"].get("?", {}).get("boardings", 0) / max(d["n_boardings"], 1) for d in per_seed]))
-    mapping_ok = unmapped <= 0.05           # embarques sem linha: faltou TransitDriverStarts (ou o atributo tem outro nome)
-    inert, total = A.inert_genes(base.mask, {ln: v["by_band"] for ln, v in by_line.items()}, base.lines, a.min_boardings)
-    if not mapping_ok:                      # sem mapa embarque->linha TODOS os genes pareceriam inertes: não conclui
+    mapping_ok = unmapped <= 0.05           # embarques sem rota/linha: faltou TransitDriverStarts
+    boardings_map = {rt: v["by_band"] for rt, v in by_route.items()} if by_route else {
+        base.routes[r].route_id: by_line.get(base.routes[r].line_id, {}).get("by_band", [0] * H)
+        for r in range(base.R)
+    }
+    inert, total = A.inert_genes(base.mask, boardings_map, base.route_ids, a.min_boardings)
+    if not mapping_ok:                      # sem mapa embarque->rota TODOS os genes pareceriam inertes: não conclui
         inert = []
     n_free = n0.copy()
-    for l, h in inert:
-        n_free[l, h] = ev.n_min[l, h]
+    for r, h in inert:
+        n_free[r, h] = ev.n_min[r, h]
     z2_base, z2_free = ev.static(y0, n0)["z2_km"], ev.static(y0, n_free)["z2_km"]
     cv_list = [d["cv_w"] for d in per_seed if d["cv_w"] is not None]
     pooled = np.concatenate([np.asarray(d["waits_s"]) for d in per_seed])
@@ -385,8 +394,9 @@ def stage_demand(ctx):
         boardings_by_band=bands.tolist(),
         share_by_band=(bands / bands.sum()).tolist() if bands.sum() else None,
         line_mapping_ok=mapping_ok, unmapped_share=unmapped,
-        by_line=by_line, unserved_mean=float(np.mean([d["unserved"] for d in per_seed])),
-        inert_genes=[[int(l), int(h)] for l, h in inert], inert_genes_named=[[base.lines[l], int(h)] for l, h in inert],
+        by_line=by_line, by_route=by_route, unserved_mean=float(np.mean([d["unserved"] for d in per_seed])),
+        inert_genes=[[int(r), int(h)] for r, h in inert],
+        inert_genes_named=[[base.route_ids[r], int(h)] for r, h in inert],
         genes_total=total, min_boardings=a.min_boardings, z2_baseline_km=z2_base, z2_inert_at_min_km=z2_free,
         z2_free_gain_pct=(100 * (z2_base - z2_free) / z2_base if (z2_base and mapping_ok) else None),
         cv_w=cv_w, cv_w_pooled=(float(pooled.std(ddof=1) / pooled.mean()) if pooled.size > 1 and pooled.mean() else None),
@@ -433,33 +443,42 @@ def stage_determinism(ctx):
 # =====================================================================================
 # Estágio: noise
 # =====================================================================================
-def build_solutions(ev, line_boardings=None):
-    """5 soluções do guia: baseline, n mínimo, n máximo, sem a linha mais forte, sem a mais fraca.
-    Forte/fraca = embarques medidos na baseline (se houver demand.json) ou viagens da baseline."""
+def build_solutions(ev, route_boardings=None):
+    """5 soluções do guia: baseline, n mínimo, n máximo, sem a rota mais forte, sem a mais fraca.
+    Forte/fraca = embarques medidos na baseline (se houver demand.json) ou partidas da baseline."""
     b = ev.base
     y0, n0 = ev.y0.copy(), ev.n0.copy()
     c0 = b.c0.sum(axis=1)
-    sc = np.array([line_boardings.get(ln, 0.0) for ln in b.lines]) if line_boardings else c0
+    sc = np.array([route_boardings.get(rid, 0.0) for rid in b.route_ids]) if route_boardings else c0
     order = np.lexsort((c0, sc))
     weak, strong = int(order[0]), int(order[-1])
-    ones = np.ones(b.L, int)
+    ones = np.ones(b.R, int)
     y_strong, y_weak = y0.copy(), y0.copy()
     y_strong[strong] = 0
     y_weak[weak] = 0
-    sols = {"baseline": (y0, n0), "n_min": (ones, np.where(b.mask, ev.n_min, 1).astype(int)),
-            "n_max": (ones, np.where(b.mask, b.n_max[:, None], 1).astype(int)),
-            "sem_forte": (y_strong, n0), "sem_fraca": (y_weak, n0)}
+    sols = {
+        "baseline": (y0, n0),
+        "n_min": (ones, np.where(b.mask, ev.n_min, 0).astype(int)),
+        "n_max": (ones, np.where(b.mask, b.n_max[:, None], 0).astype(int)),
+        "sem_forte": (y_strong, n0),
+        "sem_fraca": (y_weak, n0),
+    }
     for y, n in sols.values():
-        Individual(y, n).validate(n_max=b.n_max, r_min=0, r_max=b.L)
-    meta = {"sem_forte": b.lines[strong], "sem_fraca": b.lines[weak]}
+        Individual(y, n).validate(n_max=b.n_max, r_min=0, r_max=b.R, n_min=0, mask=b.mask)
+    meta = {"sem_forte": b.route_ids[strong], "sem_fraca": b.route_ids[weak]}
     return sols, meta
 
 
 def stage_noise(ctx):
     a, ev = ctx.a, ctx.ev_main()
     dem = jread(ctx.p1 / "demand.json")
-    lb = {ln: v["boardings"] for ln, v in dem["by_line"].items()} if dem else None
-    sols, meta = build_solutions(ev, lb)
+    rb = None
+    if dem:
+        if dem.get("by_route"):
+            rb = {rt: v["boardings"] for rt, v in dem["by_route"].items()}
+        elif dem.get("by_line"):
+            rb = {r.route_id: dem["by_line"].get(r.line_id, {}).get("boardings", 0.0) for r in ev.base.routes}
+    sols, meta = build_solutions(ev, rb)
     tasks = [(s, *sols[s], seed) for seed in a.seeds for s in SOLUTIONS]
     print(f"noise: {len(SOLUTIONS)} soluções x {len(a.seeds)} sementes = {len(tasks)} simulações, {a.workers} em paralelo "
           f"(linha forte={meta['sem_forte']}, fraca={meta['sem_fraca']})")
@@ -791,8 +810,6 @@ def render_report(S, ctx_args):
     if d.get("convergence"):
         c = d["convergence"]
         L.append(f"- Convergência: variante {c['variant']}, lastIteration ≈ {c['last_iteration']}, média das últimas {c['average_last']}.")
-    if len(L) and L[-1] == "":
-        pass
     if not d:
         L.append("- (nada medido ainda)")
     L += ["", "## 7. O que fazer agora", ""]

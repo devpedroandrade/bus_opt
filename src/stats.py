@@ -29,6 +29,20 @@ def a12(x, y):
     return (gt + 0.5 * eq) / (len(x) * len(y))
 
 
+def paired_win_prob(x, y):
+    """Probabilidade pareada de vitória ``P(X_i > Y_i) + 0.5 * P(X_i == Y_i)`` sobre pares alinhados.
+
+    Usada como tamanho de efeito coerente com o Wilcoxon pareado sob números aleatórios comuns (CRN),
+    onde o A12 não-pareado pode subestimar ganhos consistentes em 100% das sementes.
+    """
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    if len(x) != len(y):
+        raise ValueError("paired_win_prob exige amostras pareadas do mesmo tamanho")
+    if not len(x):
+        return float("nan")
+    return float((np.sum(x > y) + 0.5 * np.sum(x == y)) / len(x))
+
+
 def a12_label(a):
     """Rótulo de Vargha–Delaney (2000) para |A12 - 0,5|: < 0,06 desprezível, < 0,14 pequeno, < 0,21 médio, senão grande."""
     if a is None or np.isnan(a):
@@ -125,16 +139,19 @@ def compare_algorithms(samples, higher_is_better=True, paired=False, alpha=0.05,
             xb = np.asarray([p[1] for p in pairs], dtype=float)
             p = wilcoxon_paired(xa, xb) if len(pairs) else float("nan")
             test = "Wilcoxon (pareado)"
-            # menor p do Wilcoxon exato bilateral: 2 / 2^n
-            min_p = min(1.0, 2.0 / 2 ** len(pairs)) if len(pairs) else float("nan")
+            # menor p do Wilcoxon exato bilateral considera apenas diferenças não-nulas (zero_method="wilcox")
+            n_nonzero = int(np.count_nonzero(xa != xb))
+            min_p = (min(1.0, 2.0 / 2 ** n_nonzero) if n_nonzero else 1.0) if len(pairs) else float("nan")
+            sign = 1.0 if higher_is_better else -1.0
+            eff = paired_win_prob(sign * xa, sign * xb)
         else:
             xa = np.asarray([v for v in sa.values() if np.isfinite(v)], dtype=float)
             xb = np.asarray([v for v in sb.values() if np.isfinite(v)], dtype=float)
             p = mann_whitney(xa, xb)
             test = "Mann–Whitney U"
             min_p = min_p_exact(len(xa), len(xb))
-        sign = 1.0 if higher_is_better else -1.0
-        eff = a12(sign * xa, sign * xb)
+            sign = 1.0 if higher_is_better else -1.0
+            eff = a12(sign * xa, sign * xb)
         rows.append(dict(a=a, b=b, n_a=int(len(xa)), n_b=int(len(xb)),
                          median_a=float(np.median(xa)) if len(xa) else float("nan"),
                          median_b=float(np.median(xb)) if len(xb) else float("nan"),

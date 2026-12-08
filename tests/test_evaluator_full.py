@@ -44,13 +44,14 @@ PLANS_100 = "<population>" + "".join(f'<person id="p{i}"/>' for i in range(100))
 
 # ------------------------------------------------------------------ runner falso
 class FakeMatsim:
-    """Mundo sintético: mais partidas -> menos espera; cada linha que some tira 20 usuários de PT;
-    score NEGATIVO (testa a tolerância com |base|). Conta as chamadas."""
+    """Mundo sintético em nível de rotas: mais partidas -> menos espera; cada rota que some tira
+    usuários de PT; score NEGATIVO (testa a tolerância com |base|). Conta as chamadas."""
 
     def __init__(self, schema=2, stm_routes=10, fail=False, score_in_stats=None, events=True, fitness=True,
-                 fitness_text=None):
+                 fitness_text=None, base_routes=8):
         self.calls, self.schema, self.stm_routes, self.fail, self.score_in_stats = [], schema, stm_routes, fail, score_in_stats
         self.events, self.fitness, self.fitness_text, self.cfgs = events, fitness, fitness_text, []
+        self.base_routes = base_routes
 
     def __call__(self, config_path, run_dir):
         self.calls.append(Path(run_dir).name)
@@ -60,20 +61,21 @@ class FakeMatsim:
             raise MatsimFailed("simulado")
         root = etree.parse(str(Path(run_dir) / "transitSchedule.xml")).getroot()
         deps = len(root.findall(".//departure"))
-        lines = len(root.findall("transitLine"))
+        routes = len(root.findall(".//transitRoute"))
+        missing_r = max(0, self.base_routes - routes)
         out = Path(run_dir) / "output"
         out.mkdir(exist_ok=True)
-        score = -50 + 0.01 * deps - 2 * (4 - lines)
+        score = -50 + 0.01 * deps - 1.0 * missing_r
+        users = max(1, 100 - 10 * missing_r)
         fit = {"objectives": {"avg_wait_time": 1000.0 / max(deps, 1), "vehicle_distance": float(deps)},
                "constraints": {"avg_score": score + 999, "coverage": 1.0, "max_load_ratio": 0.0,
-                               "active_routes": lines, "max_headway": 600.0}}
+                               "active_routes": routes, "max_headway": 600.0}}
         if self.schema >= 2:
-            fit = {"schema": 2, **fit, "counts": {"n_agents": 100, "pt_users": 100 - 20 * (4 - lines),
-                                                  "n_boardings": 100 - 20 * (4 - lines)}}
+            fit = {"schema": 2, **fit, "counts": {"n_agents": 100, "pt_users": users,
+                                                  "n_boardings": users}}
         if self.fitness:
             (out / "fitness.json").write_text(self.fitness_text if self.fitness_text is not None else json.dumps(fit))
         if self.events:
-            users = 100 - 20 * (4 - lines)
             wait_s = 60.0 * 1000.0 / max(deps, 1)
             ev = ['<?xml version="1.0" encoding="utf-8"?>', '<events version="1.0">',
                   '<event time="10.0" type="PersonEntersVehicle" person="pt_drv_1" vehicle="bus1"/>']      # motorista
@@ -136,7 +138,7 @@ def test_headways_baseline_e_metade_dos_onibus(base):
 
 
 def test_headway_de_partida_unica_usa_a_janela(base):
-    deps = [dict(l=0, h=0, dir="I", dep=1000.0)]
+    deps = [dict(r=0, h=0, dep=1000.0)]
     assert headways(base, deps)[(0, 0)] == base.window[(0, 0)][1]
 
 
@@ -144,23 +146,23 @@ def test_limites_de_headway_cabem_a_baseline(base, lengths, sc, tmp_path):
     ev = make_ev(base, lengths, sc, tmp_path)
     for k, lim in ev.hw_lim.items():
         assert ev.hw0[k] <= lim <= max(ev.hw0[k], 3600.0)                 # baseline sempre viável; teto de 60 min
-    assert ev.r_min == 2 and ev.r_max == 4                                 # ceil(0.5*4), L
+    assert ev.r_min == 4 and ev.r_max == 8                                 # ceil(0.5*8), R
 
 
 def test_n_min_e_exato_para_o_headway(base, lengths, sc, tmp_path):
     """No n_min o gene respeita o headway; um a menos (se > 1) viola. n >= n_min deixa tudo viável."""
     ev = make_ev(base, lengths, sc, tmp_path)
     y, n0 = base.encode_baseline()
-    for (l, h), lim in ev.hw_lim.items():
-        k = ev.n_min[l, h]
-        n = n0.copy(); n[l, h] = k
-        assert headways(base, plan(base, y, n)[0])[(l, h)] <= lim + 1e-6
+    for (r, h), lim in ev.hw_lim.items():
+        k = ev.n_min[r, h]
+        n = n0.copy(); n[r, h] = k
+        assert headways(base, plan(base, y, n)[0])[(r, h)] <= lim + 1e-6
         if k > 1:
-            n[l, h] = k - 1
-            assert headways(base, plan(base, y, n)[0])[(l, h)] > lim
+            n[r, h] = k - 1
+            assert headways(base, plan(base, y, n)[0])[(r, h)] > lim
     rnd = np.random.default_rng(1)
     for _ in range(30):
-        n = np.maximum(rnd.integers(1, base.n_max.max() + 1, size=n0.shape), ev.n_min)
+        n = np.where(base.mask, np.maximum(rnd.integers(1, base.n_max.max() + 1, size=n0.shape), ev.n_min), 0)
         n = np.minimum(n, base.n_max[:, None])
         assert max(ev.static_constraints(ev.static(y, n)).values()) <= 0
 
@@ -205,10 +207,10 @@ def test_desativar_linha_viola_cobertura(base, lengths, sc, tmp_path):
 
 def test_restricao_estatica_nao_simula(base, lengths, sc, tmp_path):
     fake = FakeMatsim()
-    ev = make_ev(base, lengths, sc, tmp_path, runner=fake, r_min=4)
+    ev = make_ev(base, lengths, sc, tmp_path, runner=fake, r_min=8)
     antes = len(fake.calls)
     y, n = base.encode_baseline()
-    y[:2] = 0                                                 # R = 2 < r_min = 4
+    y[:2] = 0                                                 # R = 6 < r_min = 8
     r = ev.evaluate(y, n)
     assert r.status == "static_infeasible" and r.g["R_min"] > 0 and not r.measured
     assert r.f[0] == pytest.approx(3.0 * ev.ref["z1"]) and len(fake.calls) == antes
@@ -471,17 +473,16 @@ def test_count_agents_xml_e_gz(tmp_path):
 
 
 def test_config_ao_lado_do_template(base, lengths, sc, tmp_path):
-    """O config roda na pasta do template (pastas relativas do STM resolvem como nas rodadas manuais),
-    com eventos garantidos na última iteração, e deixa uma cópia na pasta da execução."""
+    """Por padrão o config vai para run_dir (não vaza .eval_* em scenario/); com
+    config_beside_template=True roda na pasta do template e remove o temporário ao fim."""
     fake = FakeMatsim()
-    ev = make_ev(base, lengths, sc, tmp_path, runner=fake, metrics_source="events")
+    ev = make_ev(base, lengths, sc, tmp_path, runner=fake, metrics_source="events", config_beside_template=True)
     path, params = fake.cfgs[0]
     assert path.parent == tmp_path and path.name.startswith(".eval_")
     assert params["writeEventsInterval"] == "10"                         # lastIteration do template
     assert not list(tmp_path.glob(".eval_*")) and (tmp_path / "runs" / fake.calls[0] / "config.xml").exists()
     fake2 = FakeMatsim()
     (tmp_path / "x").mkdir()
-    make_ev(base, lengths, sc, tmp_path / "x", runner=fake2, metrics_source="events", last_iteration=3,
-            config_beside_template=False)
+    make_ev(base, lengths, sc, tmp_path / "x", runner=fake2, metrics_source="events", last_iteration=3)
     path2, params2 = fake2.cfgs[0]
     assert path2.parent.name == fake2.calls[0] and params2["writeEventsInterval"] == "3"

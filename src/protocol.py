@@ -35,12 +35,14 @@ VALIDAÇÃO (``revalidate``)
 Nada aqui importa pymoo.
 """
 import json
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Optional
 
 import numpy as np
 
+from decoder import route_band_count
 from evaluator import G_KEYS, MatsimFailed
 from metrics import hypervolume_2d, igd, normalize, pareto_front
 
@@ -292,20 +294,19 @@ class ReferenceSpec:
 def z2_bounds(ev):
     """(Z2 mínimo viável, Z2 máximo) em km, EXATOS (camada estática do avaliador, sem simular).
 
-    Máximo: todas as linhas ativas com n = n_max em todos os genes. Mínimo: as ``R_min`` linhas de
-    menor Z2 com n = n_min (o headway só depende de n[l, h] e o Z2 é aditivo por linha, então essa
-    escolha é ótima para as restrições estáticas).
+    Máximo: todas as ``R`` rotas ativas com ``n = n_max`` nas faixas com serviço.
+    Mínimo: as ``r_min`` rotas de menor Z2 com ``n = n_min`` (o headway depende apenas de
+    ``n[r, h]`` e o Z2 é aditivo por rota, então essa escolha é exata e O(R * H)).
     """
     base = ev.base
-    n_hi = np.repeat(np.asarray(base.n_max, dtype=int)[:, None], base.H, axis=1)
-    z2_hi = float(ev.static(np.ones(base.L, dtype=int), n_hi)["z2_km"])
-    n_lo = np.maximum(np.asarray(ev.n_min, dtype=int), 1)
-    per_line = []
-    for l in range(base.L):
-        y = np.zeros(base.L, dtype=int)
-        y[l] = 1
-        per_line.append(float(ev.static(y, n_lo)["z2_km"]))
-    z2_lo = float(sum(sorted(per_line)[: ev.r_min]))
+    n_hi = np.where(base.mask, np.asarray(base.n_max, dtype=int)[:, None], 0)
+    z2_hi = float(ev.static(np.ones(base.R, dtype=int), n_hi)["z2_km"])
+    n_lo = np.where(base.mask, np.maximum(np.asarray(ev.n_min, dtype=int), 1), 0)
+    per_route = []
+    for r in range(base.R):
+        n_deps = sum(route_band_count(base, r, h, n_lo[r, h]) for h in range(base.H) if base.mask[r, h])
+        per_route.append(n_deps * ev.route_m[r] / 1000.0)
+    z2_lo = float(sum(sorted(per_route)[: ev.r_min]))
     return z2_lo, z2_hi
 
 
@@ -315,7 +316,7 @@ def analytic_reference(ev, z1_bounds=None, measure_z1_ideal=False, hv_ref=(1.1, 
     Z2: limites exatos (``z2_bounds``). Z1: ``[0, z1_penalty_factor * Z1_baseline]`` por padrão (o mesmo
     fator que o avaliador usa como "pior que qualquer medida"); ``z1_bounds=(lo, hi)`` substitui. Com
     ``measure_z1_ideal`` o limite inferior do Z1 passa a ser o Z1 MEDIDO do serviço máximo (todas as
-    linhas, n = n_max): custa 1 simulação, mas dá uma caixa mais justa ao redor da fronteira real.
+    rotas, n = n_max): custa 1 simulação, mas dá uma caixa mais justa ao redor da fronteira real.
     """
     if ev.ref is None:
         raise RuntimeError("chame ev.calibrate() antes de analytic_reference()")
@@ -325,9 +326,9 @@ def analytic_reference(ev, z1_bounds=None, measure_z1_ideal=False, hv_ref=(1.1, 
     meta = dict(z1_base=z1_base, z1_rule="[0, z1_penalty_factor * z1_base]", z2_rule="exato em n_min / n_max")
     if measure_z1_ideal:
         base = ev.base
-        n_hi = np.repeat(np.asarray(base.n_max, dtype=int)[:, None], base.H, axis=1)
+        n_hi = np.where(base.mask, np.asarray(base.n_max, dtype=int)[:, None], 0)
         seed = _derive(_STREAM_ANCHOR, 0) if anchor_seed is None else int(anchor_seed)
-        r = ev.evaluate(np.ones(base.L, dtype=int), n_hi, seed=seed)
+        r = ev.evaluate(np.ones(base.R, dtype=int), n_hi, seed=seed)
         if r.measured:
             z1_lo = float(r.f[0])
             meta.update(z1_rule="[Z1 medido do serviço máximo, z1_penalty_factor * z1_base]", anchor_seed=seed,
@@ -377,22 +378,53 @@ def freeze_reference_front(spec, fronts_by_run):
 # =====================================================================================
 # Validação com sementes independentes
 # =====================================================================================
-def revalidate(ev, individuals, seeds, ref):
+def revalidate(ev, individuals, seeds, ref, workers=1):
     """Reavalia cada indivíduo em TODAS as ``seeds`` e agrega (média), contra a baseline ``ref``.
 
     ``ref`` deve vir de ``ev.measure_reference(seeds)``: a baseline medida com as mesmas sementes e a
-    mesma quantidade. Z2 e as restrições estáticas são exatos. Devolve um dict por indivíduo com
+    mesma quantidade. Z2 e as restrições estáticas são exatos. ``workers > 1`` paraleliza as simulações
+    ``(indivíduo, semente)`` via ``ThreadPoolExecutor``. Devolve um dict por indivíduo com
     ``f`` (Z1 médio, Z2), ``z1_per_seed``, ``g``, ``cv``, ``feasible`` e ``measured``.
     """
+    seeds = list(seeds)
+    # Pré-executa simulações em paralelo quando workers > 1 (cache interno por chave evita duplicatas)
+    sim_cache = {}
+    if workers > 1 and individuals and seeds:
+        jobs = {}
+        for i, ind in enumerate(individuals):
+            for s in seeds:
+                k = ev.key(ind.y, ind.n, s)
+                jobs.setdefault(k, (ind.y, ind.n, s))
+        with ThreadPoolExecutor(workers) as ex:
+            futs = {k: ex.submit(ev.simulate, y, n, s) for k, (y, n, s) in jobs.items()}
+            for k, fut in futs.items():
+                try:
+                    sim_cache[k] = (fut.result()[0], None)
+                except MatsimFailed as e:
+                    sim_cache[k] = (None, str(e))
+
     out = []
     for ind in individuals:
         st = ev.static(ind.y, ind.n)
         g = ev.static_constraints(st)
-        try:
-            sims = [ev.simulate(ind.y, ind.n, s)[0] for s in seeds]
-        except MatsimFailed as e:
+        sims, err = [], None
+        for s in seeds:
+            k = ev.key(ind.y, ind.n, s)
+            if k in sim_cache:
+                sim, e = sim_cache[k]
+                if e is not None:
+                    err = e
+                    break
+                sims.append(sim)
+            else:
+                try:
+                    sims.append(ev.simulate(ind.y, ind.n, s)[0])
+                except MatsimFailed as e:
+                    err = str(e)
+                    break
+        if err is not None:
             out.append(dict(f=[float("nan"), float(st["z2_km"])], z1_per_seed=[], g=g, cv=float("inf"),
-                            feasible=False, measured=False, error=str(e)))
+                            feasible=False, measured=False, error=err))
             continue
         agg = dict(avg_wait=float(np.mean([s["avg_wait"] for s in sims])),
                    avg_score=float(np.mean([s["avg_score"] for s in sims])),

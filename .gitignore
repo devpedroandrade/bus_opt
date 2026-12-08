@@ -227,3 +227,6 @@ matsim_bin/
 runs_mock/
 runs*/
 /run*/
+.eval_*.xml
+*.aux
+*.out

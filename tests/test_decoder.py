@@ -1,8 +1,4 @@
-"""Testes do decodificador, contra o schedule REAL em scenario/.
-
-Ideia geral: sem rodar o MATSim, verificamos PROPRIEDADES que o resultado do
-decodificador precisa ter. Rodar: python -m pytest tests -q
-"""
+"""Testes do decodificador em nível de rotas (<transitRoute>), contra o schedule REAL em scenario/."""
 import collections
 import sys
 from pathlib import Path
@@ -19,7 +15,7 @@ SC = Path(__file__).parent.parent / "scenario"
 
 @pytest.fixture(scope="module")
 def base():
-    """Lê o schedule real uma única vez e reaproveita nos testes (é a parte lenta)."""
+    """Lê o schedule real uma única vez e reaproveita nos testes."""
     return Baseline(SC / "schedule.xml", SC / "vehicles.xml")
 
 
@@ -31,55 +27,70 @@ def load(out):
 
 
 def test_integridade_referencial(base, tmp_path):
-    """O XML é coerente: paradas existem, offsets crescem, veículos e ids de partida válidos/únicos.
-    Se isto falhar o MATSim nem consegue ler o schedule."""
-    y, n = base.encode_baseline()
-    decode(base, y, n, tmp_path)
+    """O XML é coerente: paradas existem, offsets crescem, veículos e ids de partida válidos/únicos."""
+    M = base.encode_baseline_matrix()
+    assert M.shape == (base.R, 1 + base.H)
+    decode(base, M, tmp_path)
     s, veh = load(tmp_path)
     stops = {x.get("id") for x in s.iter("stopFacility")}
     ids = set()
+    for ln in s.findall("transitLine"):
+        assert len(ln.findall("transitRoute")) >= 1
     for rt in s.iter("transitRoute"):
         assert all(p.get("refId") in stops for p in rt.find("routeProfile"))
         offs = [to_s(p.get("arrivalOffset")) for p in rt.find("routeProfile")]
         assert offs == sorted(offs)
-        for d in rt.find("departures"):
+        deps = rt.find("departures").findall("departure")
+        assert len(deps) >= 1
+        for d in deps:
             assert d.get("vehicleRefId") in veh
             assert d.get("id") not in ids
             ids.add(d.get("id"))
 
 
 def test_contagem_viagens_baseline(base):
-    """Com n = n_base o decodificador reproduz o número de viagens real por
-    (linha, sentido, faixa), com tolerância pelo arredondamento da média I/V."""
+    """Com n = n_base o decodificador reproduz o número de partidas real por (rota, faixa)."""
     y, n = base.encode_baseline()
     deps, _ = plan(base, y, n)
-    real = collections.Counter((base.li[t.line], t.dir, base.band_of(t.dep)) for t in base.trips)
-    dec = collections.Counter((d["l"], d["dir"], d["h"]) for d in deps)
-    for k, r in real.items():
-        assert abs(dec[k] - r) <= max(3, 0.1 * r), (k, r, dec[k])
+    dec = collections.Counter((d["r"], d["h"]) for d in deps)
+    for r in range(base.R):
+        for h in range(base.H):
+            if base.mask[r, h]:
+                assert dec[(r, h)] == base.c0[r, h]
+            else:
+                assert dec[(r, h)] == 0
 
 
 def test_veiculos_por_faixa_igual_a_n(base):
-    """Em cada (linha, faixa) a frota usada não passa de n ônibus (n é a frota de verdade)."""
+    """Em cada (rota, faixa) a frota usada não passa de n ônibus."""
     y, n = base.encode_baseline()
     deps, _ = plan(base, y, n)
-    for l in range(base.L):
+    by_rh = collections.defaultdict(set)
+    for d in deps:
+        by_rh[(d["r"], d["h"])].add(d["veh"])
+    for r in range(base.R):
         for h in range(base.H):
-            if base.mask[l, h]:
-                assert len({d["veh"] for d in deps if d["l"] == l and d["h"] == h}) <= n[l, h]
+            if base.mask[r, h]:
+                assert len(by_rh[(r, h)]) <= n[r, h]
 
 
-def test_linha_desativada_some(base, tmp_path):
-    """y[l] = 0 -> a linha não aparece no schedule gerado."""
+def test_rota_e_linha_desativadas_somem(base, tmp_path):
+    """y[r] = 0 omite o <transitRoute>; desativar todas as rotas de um <transitLine> remove o pai."""
     y, n = base.encode_baseline()
-    y[3] = 0
+    lid = base.lines[0]
+    child_rs = base.line_routes[lid]
+    for r in child_rs:
+        y[r] = 0
     decode(base, y, n, tmp_path)
     s, _ = load(tmp_path)
-    assert base.lines[3] not in {l.get("id") for l in s.iter("transitLine")}
+    assert lid not in {ln.get("id") for ln in s.findall("transitLine")}
+    emitted_rids = {rt.get("id") for rt in s.iter("transitRoute")}
+    for r in child_rs:
+        assert base.routes[r].route_id not in emitted_rids
 
 
 def test_dormentes_nao_mudam_fenotipo(base):
-    """Com a linha 2 desativada, mudar seus n não altera nenhuma partida (genes dormentes)."""
+    """Com a rota 2 desativada, mudar seus n não altera nenhuma partida (máscara de ativação)."""
     y, n = base.encode_baseline()
     y[2] = 0
     n2 = n.copy()
@@ -90,22 +101,20 @@ def test_dormentes_nao_mudam_fenotipo(base):
 
 
 def test_frequencia_proporcional_a_n(base):
-    """Metade dos ônibus -> aproximadamente metade das partidas (frequência ∝ n)."""
+    """Dobrar a frota de uma rota ativa dobra aproximadamente suas partidas na faixa."""
     y, n = base.encode_baseline()
-    # (linha, faixa) com serviço, ao menos 2 ônibus e muitas viagens (o arredondamento pesa menos)
-    cand = [(l, h) for l in range(base.L) for h in range(base.H) if base.mask[l, h] and n[l, h] >= 2]
-    l, h = max(cand, key=lambda k: base.c0[k])
+    r, h = next((r, h) for r in range(base.R) for h in range(base.H) if base.mask[r, h])
     n2 = n.copy()
-    n2[l, h] = max(1, n[l, h] // 2)
+    n2[r, h] = min(int(base.n_max[r]), int(n[r, h]) * 2)
     d1, _ = plan(base, y, n)
     d2, _ = plan(base, y, n2)
-    c1 = sum(1 for d in d1 if d["l"] == l and d["h"] == h)
-    c2 = sum(1 for d in d2 if d["l"] == l and d["h"] == h)
-    assert abs(c2 / c1 - n2[l, h] / n[l, h]) < 0.1
+    c1 = sum(1 for d in d1 if d["r"] == r and d["h"] == h)
+    c2 = sum(1 for d in d2 if d["r"] == r and d["h"] == h)
+    assert abs(c2 / c1 - n2[r, h] / n[r, h]) < 0.1
 
 
 def test_sem_sobreposicao_do_mesmo_veiculo(base):
-    """Um ônibus só começa uma viagem depois de terminar a anterior (cadeia ida/volta válida)."""
+    """Um ônibus só começa uma viagem depois de terminar a anterior."""
     y, n = base.encode_baseline()
     deps, _ = plan(base, y, n)
     byv = collections.defaultdict(list)
@@ -114,7 +123,7 @@ def test_sem_sobreposicao_do_mesmo_veiculo(base):
     for v, ds in byv.items():
         ds.sort(key=lambda z: z["dep"])
         for a, b in zip(ds, ds[1:]):
-            rt = run_time(base, a["l"], a["dir"], a["h"])      # com o mesmo fallback do plan
+            rt = run_time(base, a["r"])
             assert b["dep"] >= a["dep"] + rt - 1, v
 
 

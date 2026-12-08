@@ -1,12 +1,13 @@
-"""Gera um cenário SINTÉTICO pequeno no mesmo formato do schedule real, para testes que
-precisam de dados controlados (casos de borda) e que não dependem de scenario/.
+"""Gera um cenário SINTÉTICO compacto em nível de rotas (``<transitRoute>``) no padrão
+MATSim ``transitSchedule_v2.dtd``, para testes de casos de borda que independem de ``scenario/``.
 
-Formato imitado (ver decoder.py): 1 transitRoute por viagem, id ``<linha>_<veículo>_<nº>_<I|V>``;
-veículos que encadeiam I, V, I, V...; 1ª parada só com departureOffset e última só com
-arrivalOffset (como o MATSim costuma gravar).
-
-Linhas: 0116, 0200, 0300 (normais) e 0400, que em ``one_way_line=True`` NÃO tem viagens no
-sentido V na faixa 9-16h (caso de borda: sentido ausente numa faixa).
+Estrutura gerada:
+* 4 ``<transitLine>`` (``line_0116``, ``line_0200``, ``line_0300``, ``line_0400``);
+* 8 ``<transitRoute>`` (sentidos ``I`` e ``V`` para cada linha, com ``<description>``,
+  ``<transportMode>``, ``<routeProfile>``, ``<route>`` e múltiplas ``<departure>`` ao longo do dia);
+* 1ª parada só com ``departureOffset`` e última só com ``arrivalOffset`` (caso de borda MATSim);
+* Em ``one_way_line=True``, a rota ``0400_V`` não possui partidas na faixa 1 (9h–16h),
+  testando ``mask[r, h] == False`` para uma rota específica.
 """
 import gzip
 import random
@@ -28,18 +29,23 @@ def build(out_dir, seed=1, one_way_line=True):
     out.mkdir(parents=True, exist_ok=True)
     stops = [f"s{i}" for i in range(12)]
     link_id, lengths, vid = 1000, {}, 20000
-    sched = ['<?xml version="1.0" encoding="UTF-8"?>',
-             '<!DOCTYPE transitSchedule SYSTEM "http://www.matsim.org/files/dtd/transitSchedule_v2.dtd">',
-             "<transitSchedule>", "<transitStops>"]
+    sched = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<!DOCTYPE transitSchedule SYSTEM "http://www.matsim.org/files/dtd/transitSchedule_v2.dtd">',
+        "<transitSchedule>",
+        "<transitStops>",
+    ]
     sched += [f'<stopFacility id="{s}" x="{i * 100}" y="0" linkRefId="{2000 + i}"/>' for i, s in enumerate(stops)]
     sched.append("</transitStops>")
-    veh = ['<?xml version="1.0" encoding="UTF-8"?>',
-           '<vehicleDefinitions xmlns="http://www.matsim.org/files/dtd" '
-           'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">',
-           '<vehicleType id="onibus"><capacity><seats persons="40"/><standingRoom persons="30"/></capacity>'
-           '<length meter="12"/></vehicleType>',
-           '<vehicleType id="carrinho"><capacity><seats persons="10"/><standingRoom persons="5"/></capacity>'
-           '<length meter="6"/></vehicleType>']
+    veh = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<vehicleDefinitions xmlns="http://www.matsim.org/files/dtd" '
+        'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">',
+        '<vehicleType id="onibus"><capacity><seats persons="40"/><standingRoom persons="30"/></capacity>'
+        '<length meter="12"/></vehicleType>',
+        '<vehicleType id="carrinho"><capacity><seats persons="10"/><standingRoom persons="5"/></capacity>'
+        '<length meter="6"/></vehicleType>',
+    ]
     for ln, nv, hw, rt in LINES:
         routes = {}
         for d in "IV":
@@ -47,7 +53,7 @@ def build(out_dir, seed=1, one_way_line=True):
             link_id += 15
             for k in routes[d]:
                 lengths[k] = rnd.uniform(150, 600)
-        trips = []
+        trips_by_dir = {"I": [], "V": []}
         for j in range(nv):
             vid += 1
             veh.append(f'<vehicle id="{vid}" type="{"carrinho" if ln == "0400" and j % 2 else "onibus"}"/>')
@@ -55,15 +61,18 @@ def build(out_dir, seed=1, one_way_line=True):
             while t < 21 * 3600:
                 run = rt + rnd.randint(-120, 120)
                 if not (one_way_line and ln == "0400" and 9 * 3600 <= t < 16 * 3600 and d == "V"):
-                    trips.append((t, d, k, vid, run))
+                    trips_by_dir[d].append((t, k, vid))
                 t += run + rnd.randint(120, 400)
                 d, k = ("V" if d == "I" else "I"), k + 1
-        sched.append(f'<transitLine id="line_{ln}">')
-        for t, d, k, v, run in sorted(trips):
-            sched.append(f'<transitRoute id="{ln}_{v}_{k}_{d}"><transportMode>bus</transportMode><routeProfile>')
+        sched.append(f'<transitLine id="line_{ln}" name="{ln}">')
+        for d in "IV":
+            rid = f"{ln}_{d}"
+            sched.append(f'<transitRoute id="{rid}">')
+            sched.append(f"<description>line:{ln}_dir:{d}</description>")
+            sched.append("<transportMode>bus</transportMode><routeProfile>")
             seq = stops[:N_STOPS] if d == "I" else stops[:N_STOPS][::-1]
             for i, s in enumerate(seq):
-                a = int(run * i / (N_STOPS - 1))
+                a = int(rt * i / (N_STOPS - 1))
                 attrs = []
                 if i > 0:
                     attrs.append(f'arrivalOffset="{_hms(a)}"')
@@ -71,8 +80,10 @@ def build(out_dir, seed=1, one_way_line=True):
                     attrs.append(f'departureOffset="{_hms(a + 20)}"')
                 sched.append(f'<stop refId="{s}" {" ".join(attrs)} awaitDeparture="true"/>')
             sched.append("</routeProfile><route>" + "".join(f'<link refId="{x}"/>' for x in routes[d]) + "</route>")
-            sched.append(f'<departures><departure id="d{k}" departureTime="{_hms(t)}" vehicleRefId="{v}"/>'
-                         "</departures></transitRoute>")
+            sched.append("<departures>")
+            for idx, (t, _k, v) in enumerate(sorted(trips_by_dir[d])):
+                sched.append(f'<departure id="{rid}_d{idx:03d}" departureTime="{_hms(t)}" vehicleRefId="{v}"/>')
+            sched.append("</departures></transitRoute>")
         sched.append("</transitLine>")
     sched.append("</transitSchedule>")
     veh.append("</vehicleDefinitions>")

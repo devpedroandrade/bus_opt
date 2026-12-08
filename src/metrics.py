@@ -57,7 +57,8 @@ def igd(F, ref_front):
 
 def reference_front(*Fs):
     """Fronteira de referência = não dominados da união das fronteiras de todos os algoritmos/execuções."""
-    return pareto_front(np.vstack([np.asarray(F, float) for F in Fs if len(F)]))
+    parts = [np.asarray(F, float).reshape(-1, 2) for F in Fs if len(F)]
+    return pareto_front(np.vstack(parts)) if parts else np.zeros((0, 2), dtype=float)
 
 
 def feasibility_rate(results):

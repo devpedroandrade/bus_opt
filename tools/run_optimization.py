@@ -43,23 +43,30 @@ from surrogate import run_sg_algorithm  # noqa: E402
 
 
 class AnalyticalMockRunner:
-    """Simulador leve sem Java para validar o fluxo completo antes de rodar o MATSim."""
+    """Simulador leve sem Java para validar o fluxo completo em nível de rotas antes de rodar o MATSim."""
 
-    def __init__(self, n_agents=500):
+    def __init__(self, n_agents=500, base_routes=None, base_deps=None):
         self.n_agents = n_agents
+        self.base_routes = base_routes
+        self.base_deps = base_deps
 
     def __call__(self, config_path, run_dir):
         run_dir = Path(run_dir)
         root = etree.parse(str(run_dir / "transitSchedule.xml")).getroot()
         deps = len(root.findall(".//departure"))
-        lines = len(root.findall("transitLine"))
+        routes = len(root.findall(".//transitRoute"))
         out = run_dir / "output"
         out.mkdir(parents=True, exist_ok=True)
 
-        avg_wait_min = 4.0 + 350.0 / max(deps, 1)
+        ref_routes = max(self.base_routes or routes or 1, 1)
+        ref_deps = max(self.base_deps or deps or 1, 1)
+        route_ratio = min(1.0, routes / ref_routes)
+        dep_ratio = deps / ref_deps
+
+        avg_wait_min = 4.0 + 3.5 / max(dep_ratio, 0.05)
         wait_s = avg_wait_min * 60.0
-        pt_users = max(1, int(round(self.n_agents * min(1.0, 0.72 + 0.04 * lines))))
-        score = -45.0 - 0.35 * avg_wait_min - 1.5 * max(0, 7 - lines)
+        pt_users = max(1, int(round(self.n_agents * min(1.0, 0.72 + 0.28 * route_ratio))))
+        score = -45.0 - 0.35 * avg_wait_min - 10.5 * max(0.0, 1.0 - route_ratio)
 
         ev = ['<?xml version="1.0" encoding="utf-8"?>', '<events version="1.0">']
         for i in range(pt_users):
@@ -142,11 +149,14 @@ def build_evaluator(args):
     net, plans, cfg_xml = sc / "network.xml.gz", sc / "plans.xml", sc / "config.xml"
     csv_path = sc / "link_lengths.csv"
 
+    base = Baseline(sched, veh)
+    needed_links = {lk for r in base.routes for lk in r.links}
     if not csv_path.exists():
         extract_link_lengths.main(str(net), str(sched), str(csv_path))
-
-    base = Baseline(sched, veh)
     lengths = load_link_lengths(csv_path)
+    if not needed_links.issubset(lengths):
+        extract_link_lengths.main(str(net), str(sched), str(csv_path))
+        lengths = load_link_lengths(csv_path)
 
     if args.mock:
         runs_dir = Path(args.runs) / "mock_opt"
@@ -158,7 +168,8 @@ def build_evaluator(args):
             config_beside_template=False,
             cleanup=False,
         )
-        ev = Evaluator(base, lengths, cfg_xml, net, plans, runs_dir=runs_dir, cfg=cfg, runner=AnalyticalMockRunner())
+        runner = AnalyticalMockRunner(n_agents=500, base_routes=base.R, base_deps=int(base.c0.sum()))
+        ev = Evaluator(base, lengths, cfg_xml, net, plans, runs_dir=runs_dir, cfg=cfg, runner=runner)
         ev.n_agents = 500
         ev.calibrate()
         return ev, runs_dir

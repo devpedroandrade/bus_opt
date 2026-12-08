@@ -26,13 +26,13 @@ from pymoo.util.nds.non_dominated_sorting import NonDominatedSorting
 from scipy.stats import spearmanr
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.metrics import mean_absolute_error, r2_score
-from sklearn.model_selection import KFold
+from sklearn.model_selection import GroupKFold, KFold
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from evaluator import G_KEYS
-from individual import Individual
+from individual import Individual, _split_yn, phenotype_key
 from metrics import feasibility_rate, mean_cv
 from operators import MUT_PROBS, SearchSpace, init_population, mutate, repair_individual, reproduce
 from optimizers import (
@@ -48,25 +48,47 @@ from protocol import SimLedger
 TARGET_NAMES = ("z1_min", "avg_score", "coverage")
 
 
-def featurize(y, n, mask=None):
-    """Converte (y, n) no vetor de características [y, n_eff.ravel()]."""
-    y_arr = (np.asarray(y) != 0).astype(float)
-    n_arr = np.asarray(n, dtype=float)
+def featurize(y, n=None, mask=None, base=None):
+    """Converte a matriz ``M`` (R × (1+H)), ``Individual`` ou ``(y, n)`` em vetor de features.
+
+    Quando ``base`` é fornecido e há múltiplos ``<transitRoute>`` por itinerário físico
+    (``base.K < base.R``, ex.: 1463 rotas em 13 itinerários), projeta as features por
+    itinerário físico (``K * (1 + H)`` dimensões: fração ativa + frota efetiva agregada por
+    faixa), evitando sobreajuste severo (``p >> n``) no comitê de MLPs.
+    """
+    y_raw, n_raw = _split_yn(y, n)
+    y_arr = (np.asarray(y_raw) != 0).astype(float)
+    n_arr = np.asarray(n_raw, dtype=float)
     if mask is not None:
         n_eff = np.where(mask, y_arr[:, None] * n_arr, 0.0)
     else:
         n_eff = y_arr[:, None] * n_arr
+    if base is not None and getattr(base, "K", base.R) < base.R:
+        feats = []
+        for rs in base.itinerary_routes:
+            feats.append(float(np.mean(y_arr[rs])))
+            feats.extend(n_eff[rs].sum(axis=0).tolist())
+        return np.asarray(feats, dtype=float)
     return np.concatenate([y_arr, n_eff.ravel()])
 
 
-def load_dataset_jsonl(path, ref_pt_users=None):
-    """Carrega pares (X, Y) a partir de ``runs/dataset.jsonl`` gravado pelo Evaluator."""
+def load_dataset_jsonl(path, ref_pt_users=None, base=None, return_groups=False):
+    """Carrega pares ``(X, Y)`` a partir de ``runs/dataset.jsonl`` gravado pelo Evaluator.
+
+    * ``ref_pt_users``: denominador da cobertura relativa (``baseline.json['pt_users']``); sem ele,
+      usa ``n_agents`` como fallback.
+    * ``base``: instância de ``Baseline`` compatível (opcional) para projetar features por
+      itinerário físico quando ``base.K < base.R``.
+    * ``return_groups=True``: devolve também o vetor de grupos de fenótipo (sem semente) para
+      validação cruzada sem vazamento entre sementes (``GroupKFold``).
+    """
     p = Path(path)
+    empty = (np.zeros((0, 0), dtype=float), np.zeros((0, 3), dtype=float))
     if not p.exists():
-        return np.zeros((0, 0), dtype=float), np.zeros((0, 3), dtype=float)
+        return (*empty, np.zeros(0, dtype=object)) if return_groups else empty
 
     seen = set()
-    X_rows, Y_rows = [], []
+    X_rows, Y_rows, groups = [], [], []
     for raw in p.read_text(encoding="utf-8").splitlines():
         raw = raw.strip()
         if not raw:
@@ -82,12 +104,16 @@ def load_dataset_jsonl(path, ref_pt_users=None):
 
         denom = float(ref_pt_users) if ref_pt_users else float(max(sim.get("n_agents") or 1, 1))
         cov = float(sim["pt_users"]) / max(denom, 1.0)
-        X_rows.append(featurize(rec["y"], rec["n_eff"]))
+        use_base = base if (base is not None and len(rec["y"]) == base.R) else None
+        use_mask = use_base.mask if use_base is not None else None
+        X_rows.append(featurize(rec["y"], rec["n_eff"], mask=use_mask, base=use_base))
         Y_rows.append([float(sim["avg_wait"]), float(sim["avg_score"]), cov])
+        groups.append(phenotype_key(rec["y"], rec["n_eff"], mask=use_mask))
 
     if not X_rows:
-        return np.zeros((0, 0), dtype=float), np.zeros((0, 3), dtype=float)
-    return np.asarray(X_rows, dtype=float), np.asarray(Y_rows, dtype=float)
+        return (*empty, np.zeros(0, dtype=object)) if return_groups else empty
+    X_arr, Y_arr = np.asarray(X_rows, dtype=float), np.asarray(Y_rows, dtype=float)
+    return (X_arr, Y_arr, np.asarray(groups, dtype=object)) if return_groups else (X_arr, Y_arr)
 
 
 def extract_training_data(individuals, results, ev):
@@ -101,7 +127,7 @@ def extract_training_data(individuals, results, ev):
         sim = res.metrics or {}
         cov = float(sim.get("pt_users", ref_pt)) / ref_pt
         score = float(sim.get("avg_score", ev.ref["score"]))
-        X_rows.append(featurize(ind.y, ind.n, mask=mask))
+        X_rows.append(featurize(ind.y, ind.n, mask=mask, base=ev.base))
         Y_rows.append([float(res.f[0]), score, cov])
 
     if not X_rows:
@@ -121,6 +147,7 @@ class SurrogateEnsemble:
         self.seed = seed
         self.models = []
         self.y_scaler = None
+        self._active_cols = None
 
     @property
     def is_fitted(self):
@@ -132,11 +159,17 @@ class SurrogateEnsemble:
         if len(X) == 0:
             raise ValueError("Dataset vazio: não é possível treinar o modelo substituto.")
 
+        # Em alta dimensionalidade (ex.: R=1463 rotas -> 5852 features), descarta colunas
+        # constantes/fora da máscara (matematicamente neutras no StandardScaler) para acelerar o MLP.
+        active = np.flatnonzero(np.std(X, axis=0) > 1e-12)
+        self._active_cols = active if len(active) else np.array([0], dtype=int)
+        X_sub = X[:, self._active_cols]
+
         self.y_scaler = StandardScaler()
         Yn = self.y_scaler.fit_transform(Y)
 
         rng = np.random.default_rng(self.seed)
-        n = len(X)
+        n = len(X_sub)
         self.models = []
 
         with warnings.catch_warnings():
@@ -156,7 +189,7 @@ class SurrogateEnsemble:
                         random_state=rs,
                     ),
                 )
-                pipe.fit(X[idx], Yn[idx])
+                pipe.fit(X_sub[idx], Yn[idx])
                 self.models.append(pipe)
         return self
 
@@ -165,8 +198,9 @@ class SurrogateEnsemble:
         if not self.is_fitted:
             raise RuntimeError("Modelo substituto ainda não foi treinado.")
         X = np.atleast_2d(np.asarray(X, dtype=float))
+        X_sub = X[:, self._active_cols]
         preds = np.stack(
-            [self.y_scaler.inverse_transform(m.predict(X)) for m in self.models],
+            [self.y_scaler.inverse_transform(m.predict(X_sub)) for m in self.models],
             axis=0,
         )
         return preds.mean(axis=0), preds.std(axis=0)
@@ -210,19 +244,27 @@ def evaluate_regression(Y_true, Y_pred):
     return metrics
 
 
-def cross_validate_surrogate(X, Y, k_folds=5, seed=42, **ensemble_kwargs):
-    """Validação cruzada k-fold retornando R², MAE e Spearman fora da amostra."""
+def cross_validate_surrogate(X, Y, k_folds=5, seed=42, groups=None, **ensemble_kwargs):
+    """Validação cruzada k-fold (ou ``GroupKFold`` quando ``groups`` é informado, evitando vazamento
+    de fenótipos repetidos entre sementes) retornando R², MAE e Spearman fora da amostra."""
     X = np.asarray(X, dtype=float)
     Y = np.asarray(Y, dtype=float)
     n = len(X)
     if n < 2:
         return evaluate_regression(Y, Y)
 
-    n_splits = min(max(2, int(k_folds)), n)
-    kf = KFold(n_splits=n_splits, shuffle=True, random_state=seed)
-    oof_pred = np.zeros_like(Y, dtype=float)
+    if groups is not None:
+        uniq = len(set(groups))
+        if uniq >= 2:
+            splitter = GroupKFold(n_splits=min(max(2, int(k_folds)), uniq)).split(X, Y, groups)
+        else:
+            return evaluate_regression(Y, Y)
+    else:
+        n_splits = min(max(2, int(k_folds)), n)
+        splitter = KFold(n_splits=n_splits, shuffle=True, random_state=seed).split(X)
 
-    for f_idx, (tr_idx, val_idx) in enumerate(kf.split(X)):
+    oof_pred = np.zeros_like(Y, dtype=float)
+    for f_idx, (tr_idx, val_idx) in enumerate(splitter):
         model = SurrogateEnsemble(seed=seed + f_idx + 1, **ensemble_kwargs)
         model.fit(X[tr_idx], Y[tr_idx])
         oof_pred[val_idx], _ = model.predict(X[val_idx])
@@ -242,7 +284,8 @@ def sample_around_baseline(sp, n_samples, rng, max_steps=3, sigma=0.20):
             out.append(repair_individual(sp, ind, rng))
         else:
             y = sp.y0.copy()
-            n = np.rint(sp.n_base * rng.lognormal(0.0, sigma, size=(sp.L, sp.H))).astype(int)
+            raw_n = np.rint(sp.n_base * rng.lognormal(0.0, sigma, size=(sp.R, sp.H))).astype(int)
+            n = np.where(sp.mask, raw_n, 0)
             out.append(repair_individual(sp, Individual(y, n), rng))
     return out
 
@@ -295,12 +338,13 @@ def evaluate_candidates_with_surrogate(candidates, ev, surrogate, beta=0.5):
 
     mask = ev.base.mask
     ref_pt = float(ev.ref["pt_users"])
-    X_feat = np.asarray([featurize(ind.y, ind.n, mask=mask) for ind in candidates], dtype=float)
+    X_feat = np.asarray([featurize(ind.y, ind.n, mask=mask, base=ev.base) for ind in candidates], dtype=float)
     mean, std = surrogate.predict(X_feat)
 
     z1_acq = np.maximum(0.0, mean[:, 0] - beta * std[:, 0])
     score_acq = mean[:, 1] + beta * std[:, 1]
-    cov_acq = np.clip(mean[:, 2] + beta * std[:, 2], 0.0, 1.0)
+    # Cobertura relativa (pt_users / ref_pt_users) pode exceder 1.0 se a oferta atrair mais passageiros
+    cov_acq = np.maximum(0.0, mean[:, 2] + beta * std[:, 2])
 
     F_acq = np.zeros((len(candidates), 2), dtype=float)
     CV_pred = np.zeros(len(candidates), dtype=float)
@@ -349,10 +393,9 @@ def replacement_gain(fv_off, cv_off, fv_pop, cv_pop):
     return np.clip(gain, 0.0, 1.0)
 
 
-def _pheno_key(ind):
-    y_act = (ind.y != 0).astype(int)
-    n_eff = np.where(y_act[:, None] != 0, ind.n, 0)
-    return (tuple(y_act.tolist()), tuple(n_eff.ravel().tolist()))
+def _pheno_key(ind, mask=None):
+    """Chave de fenótipo unificada com ``individual.phenotype_key`` (considera ``mask``)."""
+    return phenotype_key(ind.y, ind.n, mask=mask)
 
 
 @dataclass
@@ -383,7 +426,8 @@ class SGConfig:
         nesta execução, haja ou não resultado no cache em disco. Candidatos estaticamente inviáveis, que
         nunca chegam ao simulador, não gastam orçamento."""
         total = self.max_evals if self.max_evals is not None else max(self.pop_size + 4, (self.pop_size * self.n_gen) // 2)
-        n_init = self.init_evals if self.init_evals is not None else min(max(self.pop_size, total // 3), total)
+        n_init_raw = self.init_evals if self.init_evals is not None else max(self.pop_size, total // 3)
+        n_init = min(int(n_init_raw), int(total))
         per_gen = (
             self.evals_per_gen
             if self.evals_per_gen is not None
@@ -430,7 +474,7 @@ class _SurrogateRun:
         for ind, r in zip(inds, res):
             self.all_inds.append(ind.copy())
             self.all_results.append(r)
-            self.evaluated_keys.add(_pheno_key(ind))
+            self.evaluated_keys.add(_pheno_key(ind, self.sp.mask))
         self.sim_cum.extend(self.ledger.register(res))
         return res
 
@@ -459,7 +503,7 @@ class _SurrogateRun:
         candidates.extend(sample_around_baseline(self.sp, self.n_init, self.rng))
         unique, seen = [], set()
         for ind in candidates:
-            k = _pheno_key(ind)
+            k = _pheno_key(ind, self.sp.mask)
             if k not in seen:
                 seen.add(k)
                 unique.append(ind)
@@ -471,7 +515,7 @@ class _SurrogateRun:
     def add_to_pool(self, kids, pool, owners, pool_keys, owner=None):
         """Acrescenta filhos ainda não avaliados nem presentes no pool, até ``pool_target``."""
         for kid in kids:
-            k = _pheno_key(kid)
+            k = _pheno_key(kid, self.sp.mask)
             if k not in self.evaluated_keys and k not in pool_keys:
                 pool_keys.add(k)
                 pool.append(kid)
@@ -571,7 +615,11 @@ class _SGMOEADStrategy:
         F = np.asarray([r.f for r in run.all_results], dtype=float)
         CV = np.asarray([r.cv for r in run.all_results], dtype=float)
         measured = np.asarray([r.measured for r in run.all_results], dtype=bool)
-        self.ideal = (F[measured] if measured.any() else F).min(axis=0)
+        feas_m = measured & (CV <= 1e-9)
+        ref_F = F[feas_m] if feas_m.any() else (F[measured] if measured.any() else F)
+        self.ideal = ref_F.min(axis=0)
+        self.nadir = ref_F.max(axis=0)
+        self._has_feasible_ideal = bool(feas_m.any())
 
         assigned = self._assign_initial(F, CV)
         self.pop_inds = [run.all_inds[i].copy() for i in assigned]
@@ -579,7 +627,7 @@ class _SGMOEADStrategy:
         self.pop_CV = CV[assigned].copy()
 
     def _scalar(self, F, W):
-        return moead_scalarize(self.decomposition, F, W, self.ideal)
+        return moead_scalarize(self.decomposition, F, W, self.ideal, self.nadir)
 
     def _assign_initial(self, F, CV):
         """Atribui a cada subproblema a melhor amostra inicial ainda livre (viáveis antes das inviáveis)."""
@@ -642,11 +690,21 @@ class _SGMOEADStrategy:
         return picked
 
     def update(self, run, chosen, owners, results):
-        """Atualiza o ponto ideal e a vizinhança com os valores REAIS dos filhos simulados."""
+        """Atualiza ``ideal``/``nadir`` (preferencialmente com soluções viáveis e medidas) e a vizinhança."""
         for ind, sub, res in zip(chosen, owners, results):
             f = np.asarray(res.f, dtype=float)
-            if res.measured:
+            is_feas = res.cv <= 1e-9
+            if res.measured and is_feas:
+                if not self._has_feasible_ideal:
+                    self.ideal = f.copy()
+                    self.nadir = f.copy()
+                    self._has_feasible_ideal = True
+                else:
+                    self.ideal = np.minimum(self.ideal, f)
+                    self.nadir = np.maximum(self.nadir, f)
+            elif res.measured and not self._has_feasible_ideal:
                 self.ideal = np.minimum(self.ideal, f)
+                self.nadir = np.maximum(self.nadir, f)
             N = self.neighbors[sub]
             W = self.weights[N]
             fv_pop = self._scalar(self.pop_F[N], W)
@@ -655,6 +713,9 @@ class _SGMOEADStrategy:
                 self.pop_inds[idx] = ind.copy()
                 self.pop_F[idx] = f
                 self.pop_CV[idx] = res.cv
+        feas_pop = self.pop_CV <= 1e-9
+        if feas_pop.any():
+            self.nadir = self.pop_F[feas_pop].max(axis=0)
 
 
 def _run_surrogate_assisted(ev, strategy, cfg, seed, workers, return_diagnostics):

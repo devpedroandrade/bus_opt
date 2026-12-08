@@ -82,9 +82,12 @@ def summarize(r):
 def run(args, runner=None):
     ev = build_evaluator(args, runner)
     b = ev.base
-    print(f"cenário: L={b.L} linhas, H={b.H} faixas | R_min={ev.r_min} R_max={ev.r_max} | "
-          f"tag={ev.tag}\nn_min por linha (faixas): "
-          + "; ".join(f"{b.lines[l]}={ev.n_min[l].tolist()}" for l in range(b.L)))
+    preview_r = min(b.R, 10)
+    nmin_str = "; ".join(f"{b.routes[r].route_id}={ev.n_min[r].tolist()}" for r in range(preview_r))
+    if b.R > preview_r:
+        nmin_str += f"; ... (+{b.R - preview_r} rotas)"
+    print(f"cenário: R={b.R} rotas ({len(b.lines)} linhas), H={b.H} faixas | R_min={ev.r_min} R_max={ev.r_max} | "
+          f"tag={ev.tag}\nn_min por rota (faixas): {nmin_str}")
     print(f"calibrando a baseline (sementes {list(args.seeds)}) ...")
     ref = ev.calibrate()
     print("referência:", json.dumps({k: round(v, 4) if isinstance(v, float) else v for k, v in ref.items()}))
@@ -99,9 +102,12 @@ def run(args, runner=None):
         weak = int(np.argmin(b.c0.sum(axis=1)))
         y_off = y.copy()
         y_off[weak] = 0
-        n_lo = np.minimum(np.maximum(np.ceil(0.75 * np.where(b.mask, b.n_base, 1)).astype(int), ev.n_min),
-                          b.n_max[:, None])
-        for nome, (yy, nn) in {f"sem {b.lines[weak]}": (y_off, n), "n x0,75": (y, n_lo)}.items():
+        n_lo = np.where(
+            b.mask,
+            np.minimum(np.maximum(np.ceil(0.75 * b.n_base).astype(int), np.maximum(ev.n_min, 1)), b.n_max[:, None]),
+            0,
+        )
+        for nome, (yy, nn) in {f"sem {b.routes[weak].route_id}": (y_off, n), "n x0,75": (y, n_lo)}.items():
             out[nome] = ev.evaluate(yy, nn)
             print(f"{nome:10s}", summarize(out[nome]))
     return out

@@ -32,6 +32,7 @@
       <param name="earlyDeparture" value="0" />
       <param name="performing" value="6" />
       <param name="waiting" value="0" />
+      <param name="waitingPt" value="-6.0" />
       
       
        <parameterset type="modeParams">
@@ -91,7 +92,8 @@
     </parameterset>
   </module>
   <module name="replanning">
-    <param name="maxAgentPlanMemorySize" value="1" />
+    <param name="maxAgentPlanMemorySize" value="5" />
+    <param name="fractionOfIterationsToDisableInnovation" value="0.8" />
     <parameterset type="strategysettings">
       <param name="strategyName" value="STMStrategy" />
       <param name="weight" value="0.3" />
@@ -109,6 +111,7 @@
     <param name="transitModes" value="pt" />
   </module>
   <module name="STM">
+    <param name="stmInfoDir" value="STM_INFO" />
     <param name="alpha" value="1.0" />
     <param name="gamma" value="1.0" />
     <param name="omega" value="10.0" />

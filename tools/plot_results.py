@@ -20,7 +20,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from sklearn.model_selection import KFold
+from sklearn.model_selection import GroupKFold, KFold
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tools")]
@@ -612,17 +612,33 @@ def plot_convergence(records, out_dir, ref=None):
     return save_figure(fig, out_dir, "fig2_convergence_evals")
 
 
-def plot_surrogate_parity(dataset_path, out_dir, seed=42, k_folds=5):
-    X, Y = load_dataset_jsonl(dataset_path)
+def plot_surrogate_parity(dataset_path, out_dir, seed=42, k_folds=5, scenario_dir=None, runs_dir=None):
+    ref_pt = None
+    if runs_dir is not None:
+        base_json = Path(runs_dir) / "baseline.json"
+        if base_json.exists():
+            ref_pt = json.loads(base_json.read_text(encoding="utf-8")).get("pt_users")
+    base = None
+    if scenario_dir is not None:
+        sc = Path(scenario_dir)
+        if (sc / "schedule.xml").exists() and (sc / "vehicles.xml").exists():
+            base = Baseline(sc / "schedule.xml", sc / "vehicles.xml")
+
+    X, Y, groups = load_dataset_jsonl(dataset_path, ref_pt_users=ref_pt, base=base, return_groups=True)
     if len(X) < 4:
         return None
 
-    n_splits = min(max(2, int(k_folds)), len(X))
-    kf = KFold(n_splits=n_splits, shuffle=True, random_state=seed)
+    uniq_groups = len(set(groups))
+    if uniq_groups >= 2 and uniq_groups < len(X):
+        # Evita vazamento entre sementes do mesmo fenótipo usando GroupKFold
+        splitter = GroupKFold(n_splits=min(max(2, int(k_folds)), uniq_groups)).split(X, Y, groups)
+    else:
+        n_splits = min(max(2, int(k_folds)), len(X))
+        splitter = KFold(n_splits=n_splits, shuffle=True, random_state=seed).split(X)
     oof_mean = np.zeros_like(Y, dtype=float)
     oof_std = np.zeros_like(Y, dtype=float)
 
-    for f_idx, (tr_idx, val_idx) in enumerate(kf.split(X)):
+    for f_idx, (tr_idx, val_idx) in enumerate(splitter):
         ens = SurrogateEnsemble(n_models=5, epochs=250, seed=seed + f_idx + 1)
         ens.fit(X[tr_idx], Y[tr_idx])
         oof_mean[val_idx], oof_std[val_idx] = ens.predict(X[val_idx])
@@ -683,11 +699,19 @@ def plot_surrogate_parity(dataset_path, out_dir, seed=42, k_folds=5):
     return pdf_file, png_file, reg_metrics
 
 
-def _effective_n(y, n, mask=None):
-    y_arr = (np.asarray(y) != 0).astype(int)
-    n_arr = np.asarray(n, dtype=int)
+def _effective_n(geno_or_y, n=None, mask=None):
+    if isinstance(geno_or_y, dict):
+        if "M" in geno_or_y:
+            mat = np.asarray(geno_or_y["M"], dtype=int)
+            y_arr, n_arr = (mat[:, 0] != 0).astype(int), mat[:, 1:]
+        else:
+            y_arr = (np.asarray(geno_or_y["y"]) != 0).astype(int)
+            n_arr = np.asarray(geno_or_y["n"], dtype=int)
+    else:
+        y_arr = (np.asarray(geno_or_y) != 0).astype(int)
+        n_arr = np.asarray(n, dtype=int)
     n_eff = y_arr[:, None] * n_arr
-    if mask is not None:
+    if mask is not None and mask.shape == n_eff.shape:
         n_eff = np.where(mask, n_eff, 0)
     return n_eff
 
@@ -698,16 +722,25 @@ def plot_fleet_decomposition(anchors, scenario_dir, dataset_path, out_dir):
 
     mask = None
     base_n = None
-    line_labels = None
+    route_labels = None
+    group_map = None
     sc = Path(scenario_dir)
     if (sc / "schedule.xml").exists() and (sc / "vehicles.xml").exists():
         base = Baseline(sc / "schedule.xml", sc / "vehicles.xml")
-        mask = base.mask
-        base_n = np.where(mask, base.n_base, 0)
-        raw_ids = getattr(base, "line_ids", None) or getattr(base, "lines", None)
-        if raw_ids is not None and len(raw_ids) == base.L:
-            line_labels = [str(x) for x in raw_ids]
-    elif Path(dataset_path).exists():
+        first_geno = next(iter(anchors.values()))[1]
+        geno_n = _effective_n(first_geno)
+        if geno_n.shape == base.mask.shape:
+            mask = base.mask
+            base_n = np.where(mask, base.n_base, 0)
+            route_labels = [str(x) for x in base.route_ids]
+            if base.R > 20:
+                # Com muitas rotas (ex.: 1463), agrega o painel (a) por itinerário/descrição para legibilidade
+                groups = {}
+                for r, meta in enumerate(base.routes):
+                    key = meta.description or meta.line_id
+                    groups.setdefault(key, []).append(r)
+                group_map = sorted(groups.items())
+    if base_n is None and Path(dataset_path).exists():
         first_line = Path(dataset_path).read_text(encoding="utf-8").splitlines()[0]
         rec0 = json.loads(first_line)
         base_n = _effective_n(rec0["y"], rec0["n_eff"])
@@ -716,13 +749,22 @@ def plot_fleet_decomposition(anchors, scenario_dir, dataset_path, out_dir):
     if base_n is not None:
         series["Baseline"] = base_n
     for label, (_, geno, _, _) in anchors.items():
-        series[anchor_short_name(label)] = _effective_n(geno["y"], geno["n"], mask=mask)
+        series[anchor_short_name(label)] = _effective_n(geno, mask=mask)
 
     first_mat = next(iter(series.values()))
-    L, H = first_mat.shape
-    if line_labels is None:
-        line_labels = [f"L{i + 1}" for i in range(L)]
-    line_labels = [str(lbl).replace("line_", "") for lbl in line_labels]
+    R, H = first_mat.shape
+    if group_map is not None:
+        bar_labels = [k.replace("line:", "") for k, _ in group_map]
+        panel_a_title = "(a) Alocação total por itinerário"
+        panel_a_xlabel = "Itinerário / rota"
+        series_a = {name: np.array([mat[idxs].sum() for _, idxs in group_map]) for name, mat in series.items()}
+    else:
+        if route_labels is None or len(route_labels) != R:
+            route_labels = [f"R{i + 1}" for i in range(R)]
+        bar_labels = [str(lbl).replace("line_", "") for lbl in route_labels]
+        panel_a_title = "(a) Alocação total por rota"
+        panel_a_xlabel = "Rota de ônibus"
+        series_a = {name: mat.sum(axis=1) for name, mat in series.items()}
     band_labels = [f"Faixa {h + 1}" for h in range(H)]
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 3.0))
@@ -730,18 +772,17 @@ def plot_fleet_decomposition(anchors, scenario_dir, dataset_path, out_dir):
     width = 0.8 / max(len(names), 1)
     bar_style = {"edgecolor": "#333333", "linewidth": 0.4}
 
-    x_lines = np.arange(L)
+    x_routes = np.arange(len(bar_labels))
     for idx, name in enumerate(names):
-        mat = series[name]
         offset = (idx - (len(names) - 1) / 2.0) * width
         ax1.bar(
-            x_lines + offset, mat.sum(axis=1), width=width, color=BAR_COLORS[idx % len(BAR_COLORS)], label=name, **bar_style
+            x_routes + offset, series_a[name], width=width, color=BAR_COLORS[idx % len(BAR_COLORS)], label=name, **bar_style
         )
-    ax1.set_xticks(x_lines)
-    ax1.set_xticklabels(line_labels, rotation=45, ha="right")
-    ax1.set_xlabel("Linha de ônibus")
+    ax1.set_xticks(x_routes)
+    ax1.set_xticklabels(bar_labels, rotation=45, ha="right")
+    ax1.set_xlabel(panel_a_xlabel)
     ax1.set_ylabel("Frota alocada (nº de veículos)")
-    ax1.set_title("(a) Alocação total por linha")
+    ax1.set_title(panel_a_title)
 
     x_bands = np.arange(H)
     for idx, name in enumerate(names):
@@ -865,7 +906,7 @@ def main(argv=None):
     anchors = select_anchor_solutions(records, ideal, nadir) if ideal is not None and not args.validated else {}
     f1 = plot_pareto_fronts(records, ref_f, anchors, out_dir)
     f2 = plot_convergence(records, out_dir, ref=ref)
-    f3 = plot_surrogate_parity(dataset_path, out_dir, seed=args.seed)
+    f3 = plot_surrogate_parity(dataset_path, out_dir, seed=args.seed, scenario_dir=args.scenario, runs_dir=runs_dir)
     f4 = plot_fleet_decomposition(anchors, args.scenario, dataset_path, out_dir)
 
     print(f"\nArquivos salvos em {out_dir}:")

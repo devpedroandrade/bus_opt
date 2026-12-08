@@ -60,13 +60,17 @@ def _spread(n, k):
     return list(range(n)) if k is None or k >= n else sorted({int(round(i)) for i in np.linspace(0, n - 1, k)})
 
 
-def validate_record(ev, rec, vseeds, val_ref, spec=None, max_points=None):
+def validate_record(ev, rec, vseeds, val_ref, spec=None, max_points=None, workers=1):
     """Reavalia a fronteira de UMA execução e devolve o dict que vai para ``val_*.json``."""
     genos = rec.get("front_genotypes", [])
     f_search = np.asarray(rec.get("front_f", []), dtype=float).reshape(-1, 2)
     keep = _spread(len(genos), max_points)
-    inds = [Individual(np.array(genos[i]["y"]), np.array(genos[i]["n"])) for i in keep]
-    out = revalidate(ev, inds, vseeds, val_ref)
+    inds = [
+        Individual(np.array(genos[i]["M"])) if "M" in genos[i]
+        else Individual(np.array(genos[i]["y"]), np.array(genos[i]["n"]))
+        for i in keep
+    ]
+    out = revalidate(ev, inds, vseeds, val_ref, workers=workers)
 
     points = []
     for i, o in zip(keep, out):
@@ -118,14 +122,14 @@ def main(argv=None):
     n_seeds = args.n_seeds if args.n_seeds else max(3, len(args.baseline_seeds))
     used = set(args.baseline_seeds) | {int(r["matsim_seed"]) for r in recs if r.get("matsim_seed") is not None}
     vseeds = validation_seeds(n_seeds, avoid=used)
-    val_ref = ev.measure_reference(vseeds)          # baseline nas MESMAS sementes e na mesma quantidade
+    val_ref = ev.measure_reference(vseeds, workers=args.workers)          # baseline nas MESMAS sementes e na mesma quantidade
     ref_path = Path(args.reference) if args.reference else Path(runs_dir) / "reference.json"
     spec = ReferenceSpec.load(ref_path) if ref_path.exists() else None
     print(f"Sementes de validação: {vseeds} | baseline: Z1={val_ref['z1']:.4f} min, score={val_ref['score']:.3f}, "
           f"usuários de PT={val_ref['pt_users']:.1f}")
 
     for rec in recs:
-        res = validate_record(ev, rec, vseeds, val_ref, spec=spec, max_points=args.max_points)
+        res = validate_record(ev, rec, vseeds, val_ref, spec=spec, max_points=args.max_points, workers=args.workers)
         out = Path(runs_dir) / f"val_{rec['algorithm']}_seed{rec['seed']}.json"
         out.write_text(json.dumps(res, indent=2), encoding="utf-8")
         bias = res["z1_optimism_mean"]

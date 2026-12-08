@@ -55,8 +55,16 @@ def zq(conf=0.95, two_sided=False):
     return float(sps.norm.ppf(1 - (1 - conf) / 2 if two_sided else conf))
 
 
+def tq(conf=0.95, df=None, two_sided=False):
+    """Quantil t de Student com ``df`` graus de liberdade (cai para normal ``zq`` se ``df`` for None)."""
+    if df is None:
+        return zq(conf, two_sided)
+    q = 1 - (1 - conf) / 2 if two_sided else conf
+    return float(sps.t.ppf(q, df=max(1, int(df))))
+
+
 def required_n(cv, eps=0.05, conf=0.95):
-    """Menor N com erro relativo da média <= eps (bilateral): N >= (z·CVw/eps)^2."""
+    """Menor N (limite inferior sob independência) com erro relativo da média <= eps: N >= (z·CVw/eps)^2."""
     if cv is None or eps <= 0:
         return None
     return int(math.ceil((zq(conf, True) * cv / eps) ** 2))
@@ -87,7 +95,7 @@ def analyze_events(path, band_of, n_bands, fingerprint=True):
     ``fingerprint``: ``fp_set`` (hash que ignora a ORDEM dos eventos) e ``fp_seq`` (sensível à ordem),
     para provar determinismo (R20).
     """
-    waiting, veh_line, waits = {}, {}, []
+    waiting, veh_line, veh_route, waits = {}, {}, {}, []
     n_events, fp_set, fp_seq = 0, 0, hashlib.md5()
     with _open(path) as f:
         for _, el in etree.iterparse(f, events=("end",), tag="event", load_dtd=False,
@@ -100,7 +108,9 @@ def analyze_events(path, band_of, n_bands, fingerprint=True):
                 fp_seq.update(h)
                 fp_set = (fp_set + int.from_bytes(h, "big")) & _MASK128
             if kind == "TransitDriverStarts":
-                veh_line[el.get("vehicleId")] = el.get("transitLineId")
+                vid = el.get("vehicleId")
+                veh_line[vid] = el.get("transitLineId")
+                veh_route[vid] = el.get("transitRouteId")
             elif kind == "waitingForPt":
                 waiting[el.get("agent") or el.get("person")] = float(el.get("time"))
             elif kind in EVENT_ENTERS:
@@ -108,13 +118,15 @@ def analyze_events(path, band_of, n_bands, fingerprint=True):
                 t0 = waiting.pop(who, None)
                 if t0 is not None:
                     t = float(el.get("time"))
-                    waits.append((t, t - t0, veh_line.get(el.get("vehicle"), "?"), who))
+                    vid = el.get("vehicle")
+                    waits.append((t, t - t0, veh_line.get(vid, "?"), veh_route.get(vid, "?"), who))
             _free(el)
     if n_events == 0:
         raise ValueError(f"{path} não tem <event>")
     w = np.array([x[1] for x in waits], float)
     by_band = [dict(band=h, boardings=0, wait_mean_min=None) for h in range(n_bands)]
     by_line = {}
+    by_route = {}
     for h in range(n_bands):
         sel = [x[1] for x in waits if band_of(x[0]) == h]
         by_band[h].update(boardings=len(sel), wait_mean_min=(float(np.mean(sel)) / 60 if sel else None))
@@ -122,14 +134,18 @@ def analyze_events(path, band_of, n_bands, fingerprint=True):
         rows = [x for x in waits if x[2] == ln]
         by_line[ln] = dict(boardings=len(rows), wait_mean_min=float(np.mean([x[1] for x in rows])) / 60,
                            by_band=[sum(1 for x in rows if band_of(x[0]) == h) for h in range(n_bands)])
+    for rt in sorted({x[3] for x in waits}):
+        rows = [x for x in waits if x[3] == rt]
+        by_route[rt] = dict(boardings=len(rows), wait_mean_min=float(np.mean([x[1] for x in rows])) / 60,
+                            by_band=[sum(1 for x in rows if band_of(x[0]) == h) for h in range(n_bands)])
     mean_s = float(w.mean()) if w.size else None
     sd_s = float(w.std(ddof=1)) if w.size > 1 else None
     out = dict(file=Path(path).name, n_events=n_events, n_boardings=int(w.size),
-               pt_users=len({x[3] for x in waits}), unserved=len(waiting),
+               pt_users=len({x[4] for x in waits}), unserved=len(waiting),
                wait_mean_min=(mean_s / 60 if mean_s is not None else None),
                wait_sd_min=(sd_s / 60 if sd_s is not None else None),
                cv_w=(sd_s / mean_s if (sd_s is not None and mean_s) else None),
-               by_band=by_band, by_line=by_line, waits_s=[round(float(v), 1) for v in w])
+               by_band=by_band, by_line=by_line, by_route=by_route, waits_s=[round(float(v), 1) for v in w])
     if fingerprint:
         out.update(fp_set=format(fp_set, "032x"), fp_seq=fp_seq.hexdigest())
     return out
@@ -310,9 +326,13 @@ def crn_analysis(rows):
     return out
 
 
-def z1_mde(sd, r, conf=0.95, power=0.8):
-    """Menor diferença de Z1 (min) detectável entre duas soluções com r sementes cada (teste bilateral)."""
-    return None if sd is None else (zq(conf, True) + zq(power)) * sd * math.sqrt(2.0 / r)
+def z1_mde(sd, r, conf=0.95, power=0.8, df=None):
+    """Menor diferença de Z1 (min) detectável entre duas soluções com r sementes cada (teste bilateral).
+
+    Quando ``df`` é informado (graus de liberdade do desvio agrupado), usa quantis t de Student em vez
+    da aproximação normal (evitando subestimar o MDE com amostras pequenas de sementes).
+    """
+    return None if sd is None else (tq(conf, df=df, two_sided=True) + tq(power, df=df)) * sd * math.sqrt(2.0 / r)
 
 
 def analyze_noise(rows, *, delta=0.05, kappa=0.95, r=1, k_ref=3, conf=0.95, ref="baseline",
@@ -341,7 +361,8 @@ def analyze_noise(rows, *, delta=0.05, kappa=0.95, r=1, k_ref=3, conf=0.95, ref=
     b = tab[ref]
     if b["n"] < 2:
         return dict(error="a baseline tem menos de 2 sementes: não há como medir ruído", table=tab)
-    z = zq(conf)
+    df_ref = max(1, b["n"] - 1)
+    z = tq(conf, df=df_ref)
     ref_score, ref_users = b["score"]["mean"], b["users"]["mean"]
     m_score = delta * abs(ref_score)
     m_users = (1 - kappa) * ref_users
@@ -366,10 +387,6 @@ def analyze_noise(rows, *, delta=0.05, kappa=0.95, r=1, k_ref=3, conf=0.95, ref=
     ratio = worst["ratio"] if worst else None
     status = None if ratio is None else ("ok" if ratio < 0.6 else "limitrofe" if ratio < 1 else "falha")
 
-    def _worst_over(fn, pick):
-        vals = [fn(s) for s in per]
-        return None if any(v is None for v in vals) else pick(vals)
-
     grid = {}
     for rr in (1, 3, 5):
         grid[str(rr)] = dict(
@@ -385,6 +402,7 @@ def analyze_noise(rows, *, delta=0.05, kappa=0.95, r=1, k_ref=3, conf=0.95, ref=
           for rr in (1, 3, 5)}
     sd_pool = math.sqrt(np.mean([tab[s]["z1"]["sd"] ** 2 for s in tab if tab[s]["z1"]["sd"] is not None])) \
         if any(tab[s]["z1"]["sd"] is not None for s in tab) else None
+    df_pool = sum(tab[s]["n"] - 1 for s in tab if tab[s]["z1"]["sd"] is not None) or None
     welch = {}
     a = [x["avg_wait"] for x in base_rows]
     for s in sols:
@@ -407,7 +425,7 @@ def analyze_noise(rows, *, delta=0.05, kappa=0.95, r=1, k_ref=3, conf=0.95, ref=
                      coverage_resolution_pp=(100.0 / ref_users if ref_users else None),
                      tolerated_user_losses=(int(math.floor(m_users + 1e-9)) if ref_users else None)),
         grid=grid, r_recommended=r_recommended, baseline_false_reject=fr, crn=crn_analysis(rows),
-        z1_mde={str(rr): z1_mde(sd_pool, rr) for rr in (1, 3, 5)}, z1_sd_pooled=sd_pool, z1_vs_baseline=welch)
+        z1_mde={str(rr): z1_mde(sd_pool, rr, df=df_pool) for rr in (1, 3, 5)}, z1_sd_pooled=sd_pool, z1_vs_baseline=welch)
 
 
 # =====================================================================================

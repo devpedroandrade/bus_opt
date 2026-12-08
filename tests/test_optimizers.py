@@ -62,8 +62,8 @@ def test_operadores_pymoo_respeitam_dimensoes_e_viabilidade(calibrated_ev):
     mut = OPT.BusMutation(sp, pm=1.0)._do(problem, X0, random_state=np.random.default_rng(3))
     rep = OPT.BusRepair(sp)._do(problem, mut, random_state=np.random.default_rng(4))
     for row in rep:
-        ind = Individual.from_vector(row, sp.L, sp.H)
-        assert ind.validate(n_max=sp.n_max, r_min=sp.r_min, r_max=sp.r_max)
+        ind = Individual.from_vector(row, sp.R, sp.H)
+        assert ind.validate(n_max=sp.n_max, r_min=sp.r_min, r_max=sp.r_max, n_min=sp.n_min, mask=sp.mask)
 
     rep_a = OPT.BusRepair(sp, seed=123)._do(problem, mut)
     rep_b = OPT.BusRepair(sp, seed=123)._do(problem, mut)
@@ -74,7 +74,7 @@ def test_operadores_pymoo_respeitam_dimensoes_e_viabilidade(calibrated_ev):
 def test_execucao_nsga2_e_moead_ponta_a_ponta(calibrated_ev, tmp_path, algo):
     res = OPT.run_algorithm(calibrated_ev, algo=algo, pop_size=8, n_gen=3, seed=7, workers=1)
     assert res.algorithm == algo
-    assert len(res.gen_summary) == (3 if algo == "nsga2" else 1 + 2 * 8)
+    assert len(res.gen_summary) == 3
     assert sum(g["n_eval"] for g in res.gen_summary) == len(res.all_results)
     assert len(res.all_results) >= 8
     assert res.front_f.ndim == 2 and res.front_f.shape[1] == 2

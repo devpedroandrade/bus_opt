@@ -14,6 +14,7 @@ from pymoo.algorithms.moo.moead import MOEAD, default_decomp, default_ref_dirs
 from pymoo.algorithms.moo.nsga2 import NSGA2
 from pymoo.core.crossover import Crossover
 from pymoo.core.mutation import Mutation
+from pymoo.core.population import Population
 from pymoo.core.problem import Problem
 from pymoo.core.repair import Repair
 from pymoo.core.sampling import Sampling
@@ -24,7 +25,7 @@ from pymoo.util.nds.non_dominated_sorting import NonDominatedSorting
 from pymoo.util.ref_dirs import get_reference_directions
 from scipy.spatial.distance import cdist
 
-from individual import Individual
+from individual import Individual, phenotype_key
 from metrics import feasibility_rate, mean_cv
 from operators import MUT_PROBS, SearchSpace, crossover, init_population, mutate, repair
 from protocol import SimLedger, eval_log, prefix_at_budget, status_counts
@@ -88,13 +89,21 @@ class BusOptProblem(Problem):
         self.sim_cum = []          # n_sim acumulado DEPOIS de cada resultado de ``all_results``
         self.gen_sim_cum = []      # n_sim acumulado ao fim de cada chamada de avaliação
 
-        L, H = self.sp.L, self.sp.H
-        xl = np.concatenate([np.zeros(L, dtype=int), np.maximum(self.sp.n_min, 1).ravel()])
-        xu = np.concatenate([np.ones(L, dtype=int), np.repeat(self.sp.n_max, H)])
-        super().__init__(n_var=L + L * H, n_obj=2, n_ieq_constr=6, xl=xl, xu=xu, vtype=int)
+        R, H = self.sp.R, self.sp.H
+        xl_mat = np.hstack([
+            np.zeros((R, 1), dtype=int),
+            np.where(self.sp.mask, np.maximum(self.sp.n_min, 1), 0).astype(int),
+        ])
+        xu_mat = np.hstack([
+            np.ones((R, 1), dtype=int),
+            np.where(self.sp.mask, self.sp.n_max[:, None], 0).astype(int),
+        ])
+        super().__init__(
+            n_var=R * (1 + H), n_obj=2, n_ieq_constr=6, xl=xl_mat.ravel(), xu=xu_mat.ravel(), vtype=int
+        )
 
     def _evaluate(self, X, out, *args, **kwargs):
-        inds = [Individual.from_vector(row, self.sp.L, self.sp.H) for row in X]
+        inds = [Individual.from_vector(row, self.sp.R, self.sp.H) for row in X]
         results = self.ev.evaluate_many(inds, workers=self.workers, seed=self.seed)
         self.all_individuals.extend(inds)
         self.all_results.extend(results)
@@ -144,8 +153,8 @@ class BusCrossover(Crossover):
         _, n_matings, n_var = X.shape
         Y = np.empty((2, n_matings, n_var), dtype=int)
         for k in range(n_matings):
-            p1 = Individual.from_vector(X[0, k], self.sp.L, self.sp.H)
-            p2 = Individual.from_vector(X[1, k], self.sp.L, self.sp.H)
+            p1 = Individual.from_vector(X[0, k], self.sp.R, self.sp.H)
+            p2 = Individual.from_vector(X[1, k], self.sp.R, self.sp.H)
             c1, c2 = crossover(self.sp, p1, p2, rng)
             Y[0, k] = c1.to_vector()
             Y[1, k] = c2.to_vector()
@@ -166,14 +175,14 @@ class BusMutation(Mutation):
         rng = _extract_rng(kwargs, fallback=self.rng)
         Y = np.empty_like(X, dtype=int)
         for i, row in enumerate(X):
-            ind = Individual.from_vector(row, self.sp.L, self.sp.H)
+            ind = Individual.from_vector(row, self.sp.R, self.sp.H)
             mutated, _ = mutate(self.sp, ind, rng, pm=self.pm, probs=self.probs)
             Y[i] = mutated.to_vector()
         return Y
 
 
 class BusRepair(Repair):
-    """Reparo estático de limites de frota e linhas ativas (operators.repair)."""
+    """Reparo estático de limites de frota e rotas ativas (operators.repair)."""
 
     def __init__(self, sp, seed=None):
         super().__init__()
@@ -184,7 +193,7 @@ class BusRepair(Repair):
         rng = _extract_rng(kwargs, fallback=self.rng)
         Y = np.empty_like(X, dtype=int)
         for i, row in enumerate(X):
-            ind = Individual.from_vector(row, self.sp.L, self.sp.H)
+            ind = Individual.from_vector(row, self.sp.R, self.sp.H)
             y_rep, n_rep = repair(self.sp, ind.y, ind.n, rng)
             Y[i] = Individual(y_rep, n_rep).to_vector()
         return Y
@@ -201,8 +210,21 @@ def moead_neighborhoods(ref_dirs, n_neighbors):
 
 
 def moead_scalarize(decomposition, F, weights, ideal, nadir=None):
-    """Valor escalar da função de decomposição do MOEA/D para cada linha de ``F`` e seu vetor de peso."""
-    return decomposition.do(F, weights=weights, ideal_point=ideal, nadir_point=nadir)
+    """Valor escalar da função de decomposição do MOEA/D com normalização por ``(ideal, nadir)``.
+
+    Sem normalização, objetivos em escalas distintas (ex.: Z1 ~ 10 min vs. Z2 ~ 10^4 km) fazem a
+    decomposição de Tchebicheff colapsar quase todos os subproblemas para o objetivo de maior magnitude.
+    """
+    F = np.asarray(F, dtype=float)
+    ideal = np.asarray(ideal, dtype=float)
+    if nadir is not None:
+        span = np.asarray(nadir, dtype=float) - ideal
+        span = np.where(span > 1e-9, span, 1.0)
+        Fn = (F - ideal) / span
+        val = decomposition.do(Fn, weights=weights, ideal_point=np.zeros_like(ideal))
+    else:
+        val = decomposition.do(F, weights=weights, ideal_point=ideal)
+    return np.asarray(val, dtype=float).ravel()
 
 
 def moead_replace_mask(fv_off, cv_off, fv_pop, cv_pop):
@@ -223,17 +245,86 @@ def moead_replace_mask(fv_off, cv_off, fv_pop, cv_pop):
 
 
 class ConstrainedMOEAD(MOEAD):
-    """MOEA/D com dominância restrita de Deb (CV + decomposição) na substituição da vizinhança."""
+    """MOEA/D com dominância restrita de Deb (CV + decomposição normalizada) e avaliação em lote.
+
+    Correções sobre o MOEA/D padrão do pymoo:
+      1. Normaliza os objetivos por ``(ideal, nadir)`` antes da decomposição de Tchebicheff
+         (evita colapso de escala entre Z1 [min] e Z2 [km]);
+      2. Atualiza ``ideal`` e ``nadir`` apenas a partir de soluções VIÁVEIS (evita que indivíduos
+         inviáveis com Z2 artificialmente baixo distorçam o ponto ideal);
+      3. Gera e avalia o lote da geração inteira de uma vez (``Population.create``), habilitando
+         deduplicação e paralelismo real via ``workers > 1``.
+    """
 
     def _setup(self, problem, **kwargs):
         if self.ref_dirs is None:
             self.ref_dirs = default_ref_dirs(problem.n_obj)
         self.pop_size = len(self.ref_dirs)
-
         self.neighbors = moead_neighborhoods(self.ref_dirs, self.n_neighbors)
-
         if self.decomposition is None:
             self.decomposition = default_decomp(problem)
+        self.nadir = None
+        self._has_feasible_ideal = False
+
+    @staticmethod
+    def _pop_cv(pop):
+        g = pop.get("G")
+        if g is None or len(g) == 0:
+            return np.zeros(len(pop), dtype=float)
+        return np.sum(np.maximum(0.0, np.asarray(g, dtype=float)), axis=1)
+
+    def _refresh_bounds(self, extra=None):
+        """Atualiza ``ideal`` e ``nadir`` usando preferencialmente soluções viáveis (CV <= 0)."""
+        pops = [self.pop] + ([extra] if extra is not None and len(extra) else [])
+        F = np.vstack([np.asarray(p.get("F"), dtype=float) for p in pops])
+        CV = np.concatenate([self._pop_cv(p) for p in pops])
+        feas = CV <= 1e-9
+        if feas.any():
+            Ff = F[feas]
+            if not self._has_feasible_ideal or self.ideal is None:
+                self.ideal = Ff.min(axis=0)
+                self._has_feasible_ideal = True
+            else:
+                self.ideal = np.minimum(self.ideal, Ff.min(axis=0))
+            self.nadir = Ff.max(axis=0)
+        else:
+            self.ideal = F.min(axis=0) if self.ideal is None else np.minimum(self.ideal, F.min(axis=0))
+            self.nadir = F.max(axis=0)
+
+    def _initialize_advance(self, infills=None, **kwargs):
+        super()._initialize_advance(infills=infills, **kwargs)
+        self._refresh_bounds()
+
+    def _next(self):
+        pop = self.pop
+        order = self.random_state.permutation(len(pop))
+        offs = []
+        for k in order:
+            P = self.selection.do(
+                self.problem,
+                pop,
+                1,
+                self.mating.crossover.n_parents,
+                neighbors=[self.neighbors[k]],
+                random_state=self.random_state,
+            )
+            off = self.random_state.choice(
+                self.mating.do(
+                    self.problem,
+                    pop,
+                    1,
+                    parents=P,
+                    n_max_iterations=1,
+                    random_state=self.random_state,
+                )
+            )
+            offs.append(off)
+
+        batch = yield Population.create(*offs)
+        self._refresh_bounds(extra=batch)
+        for k, off_ind in zip(order, batch):
+            self._replace(k, off_ind)
+        self._refresh_bounds()
 
     def _replace(self, k, off):
         N = self.neighbors[k]
@@ -252,9 +343,8 @@ class ConstrainedMOEAD(MOEAD):
         )
         cv_off = float(np.sum(np.maximum(0.0, g_off))) if g_off is not None else 0.0
 
-        nadir = getattr(self, "nadir", None)
-        fv_pop = moead_scalarize(self.decomposition, f_pop, self.ref_dirs[N], self.ideal, nadir)
-        fv_off = moead_scalarize(self.decomposition, f_off, self.ref_dirs[N], self.ideal, nadir)
+        fv_pop = moead_scalarize(self.decomposition, f_pop, self.ref_dirs[N], self.ideal, self.nadir)
+        fv_off = moead_scalarize(self.decomposition, f_off, self.ref_dirs[N], self.ideal, self.nadir)
         replace_mask = moead_replace_mask(fv_off, cv_off, fv_pop, cv_pop)
 
         chosen = np.flatnonzero(replace_mask)
@@ -337,8 +427,11 @@ def moead_components(ev, sp, pop_size, n_neighbors):
     return ref_dirs, neighbors, decomposition
 
 
-def _extract_aligned_front(problem):
+def _extract_aligned_front(problem, mask=None):
     """Extrai (front_f, front_individuals) alinhados 1-a-1 do conjunto viável não-dominado."""
+    if mask is None:
+        sp = getattr(problem, "sp", None)
+        mask = getattr(sp, "mask", None)
     seen = set()
     good_inds = []
     good_f = []
@@ -346,9 +439,7 @@ def _extract_aligned_front(problem):
     for ind, r in zip(problem.all_individuals, problem.all_results):
         if not (r.feasible and r.measured):
             continue
-        y_act = (ind.y != 0).astype(int)
-        n_eff = np.where(y_act[:, None] != 0, ind.n, 0)
-        key = (tuple(y_act.tolist()), tuple(n_eff.ravel().tolist()))
+        key = phenotype_key(ind.y, ind.n, mask=mask)
         if key in seen:
             continue
         seen.add(key)
@@ -401,6 +492,10 @@ class OptimizationResult:
     def to_dict(self):
         res = self.results_at_budget()
         n_sim_b = int(self.sim_cum[len(res) - 1]) if self.sim_cum and len(res) else 0
+        # Recorta também sim_cost_s ao orçamento (não contabiliza simulações excedentes da última geração)
+        led_b = SimLedger()
+        led_b.register(res)
+        sim_cost_b = float(led_b.cost_s) if self.sim_cum else float(self.sim_cost_s)
         return {
             "algorithm": self.algorithm,
             "seed": self.seed,
@@ -411,7 +506,7 @@ class OptimizationResult:
             "budget": self.budget,
             "n_sim": int(self.n_sim),
             "n_sim_at_budget": n_sim_b,
-            "sim_cost_s": round(float(self.sim_cost_s), 3),
+            "sim_cost_s": round(sim_cost_b, 3),
             "stop_reason": self.stop_reason,
             "n_evaluations": len(res),
             "n_requests_total": len(self.all_results),
@@ -420,7 +515,10 @@ class OptimizationResult:
             "mean_cv": mean_cv(res),
             "status": status_counts(res),
             "front_f": self.front_f.tolist(),
-            "front_genotypes": [{"y": ind.y.tolist(), "n": ind.n.tolist()} for ind in self.front_individuals],
+            "front_genotypes": [
+                {"y": ind.y.tolist(), "n": ind.n.tolist(), "M": ind.matrix.tolist()}
+                for ind in self.front_individuals
+            ],
             "gen_summary": self.gen_summary,
             "eval_log": eval_log(self.all_results, self.sim_cum) if self.sim_cum else [],
         }
@@ -499,9 +597,11 @@ def run_algorithm(
 
     n_keep = prefix_at_budget(problem.sim_cum, budget)
     at_budget = SimpleNamespace(
-        all_individuals=problem.all_individuals[:n_keep], all_results=problem.all_results[:n_keep]
+        all_individuals=problem.all_individuals[:n_keep],
+        all_results=problem.all_results[:n_keep],
+        sp=sp,
     )
-    front_f, front_inds = _extract_aligned_front(at_budget)
+    front_f, front_inds = _extract_aligned_front(at_budget, mask=sp.mask)
 
     gen_summary = []
     for g_idx, g_res in enumerate(problem.generations):

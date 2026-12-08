@@ -1,29 +1,32 @@
-# bus_opt: Otimização Multiobjetivo de Linhas de Ônibus com Substituto Neural
+# bus_opt: Otimização Multiobjetivo de Rotas de Ônibus com Substituto Neural
 
-Framework em Python para otimização biobjetivo de frequência e alocação de frota no transporte público urbano integrado ao MATSim, comparando quatro algoritmos: **NSGA-II** e **MOEA/D** (com restrições, avaliação exata no MATSim) e suas versões assistidas por modelo substituto, **SG-NSGA-II** e **SG-MOEA/D** (comitê de redes neurais MLP).
+Framework em Python para otimização biobjetivo de ativação de rotas e alocação de frota em nível de `<transitRoute>` no transporte público urbano integrado ao MATSim (`transitSchedule_v2.dtd`), comparando quatro algoritmos: **NSGA-II** e **MOEA/D** (com restrições e decomposição normalizada, avaliação exata no MATSim) e suas versões assistidas por modelo substituto, **SG-NSGA-II** e **SG-MOEA/D** (comitê de redes neurais MLP).
 
 ## Estrutura do Repositório
 
 ```text
 src/
-  individual.py      Cromossomo z = (y | n), fenótipo ativo (y, n_eff), chave de cache e validação
-  decoder.py         Leitura do schedule baseline e decodificação determinística para XML do MATSim
-  evaluator.py       Execução do MATSim, extração de events/scorestats, Z2 exato, cache e dataset.jsonl
-  operators.py       Espaço de busca, inicialização, cruzamento por linha, mutação composta e reparo
-  optimizers.py      Integração pymoo (NSGA-II e ConstrainedMOEAD com dominância restrita de Deb), registro dos 4 algoritmos e componentes do MOEA/D
-  surrogate.py       Comitê de MLPRegressor (scikit-learn) com incerteza (bootstrap) e otimizadores SG-NSGA-II e SG-MOEA/D
+  individual.py      Cromossomo matricial M de dimensões R × (1 + H), fenótipo ativo, chave MD5 e validação
+  decoder.py         Leitura de <transitRoute>, metadados determinísticos e decodificação válida no DTD MATSim
+  evaluator.py       Execução do MATSim, extração de events/scorestats, Z2 exato, headway por rota/itinerário, cache e dataset.jsonl
+  operators.py       Espaço de busca por rotas, inicialização, cruzamento por rota, mutação escalável e reparo
+  optimizers.py      Integração pymoo (NSGA-II e ConstrainedMOEAD normalizado e em lote), registro dos 4 algoritmos
+  surrogate.py       Comitê de MLPRegressor com features por itinerário físico, incerteza bootstrap, GroupKFold e SG-NSGA-II / SG-MOEA/D
   metrics.py         Fronteira não-dominada, normalização, Hipervolume 2D exato, IGD e CV
-  protocol.py        Protocolo de comparação: livro-caixa de simulações reais, sementes do MATSim, referência FIXA (HV/IGD), curvas de HV e revalidação
-  stats.py           Inferência: Mann–Whitney, Wilcoxon pareado, A12 de Vargha–Delaney, correção de Holm e IC bootstrap
+  protocol.py        Protocolo de comparação: SimLedger, sementes do MATSim, referência FIXA (HV/IGD), curvas de HV e revalidação paralela
+  stats.py           Inferência: Mann–Whitney, Wilcoxon pareado, A12 / probabilidade pareada de vitória, correção de Holm e IC bootstrap
+  p1_analysis.py     Análises P1: ruído entre sementes (quantis t), convergência de replanejamento, CVw e determinismo
 
 tools/
   extract_link_lengths.py   Extrai o comprimento (m) dos links da rede viária para cálculo exato de Z2
+  run_baseline.py           Calibração e verificação da baseline regularizada no MATSim
+  run_p1.py                 Estudo P1 retomável (validação de cenário, demanda, ruído, determinismo e convergência)
   run_optimization.py       CLI para rodar NSGA-II, MOEA/D, SG-NSGA-II e SG-MOEA/D (--mock ou MATSim real) em N sementes
-  validate_fronts.py        Reavalia as fronteiras finais com sementes do MATSim independentes das da busca
-  plot_results.py           Métricas com referência fixa, testes estatísticos e 4 figuras em estilo de artigo científico (PDF + PNG 300 DPI)
+  validate_fronts.py        Reavalia as fronteiras finais em paralelo (--workers) com sementes do MATSim independentes
+  plot_results.py           Métricas com referência fixa, testes estatísticos e 4 figuras em estilo científico (PDF + PNG 300 DPI)
 
-tests/                      Suíte automatizada com 228 testes (pytest tests -v)
-scenario/                   Arquivos baseline (schedule.xml, vehicles.xml, network.xml.gz, plans.xml, config.xml)
+tests/                      Suíte automatizada completa (pytest tests -v)
+scenario/                   Arquivos baseline (schedule.xml, vehicles.xml, network.xml.gz, plans.xml, config.xml, STM_INFO/)
 runs/                       Saídas das execuções, cache, dataset.jsonl e figuras geradas (ignorado pelo Git)
 ```
 
@@ -42,12 +45,12 @@ Atalhos: `exact` roda `nsga2` e `moead`; `sg` roda `sg-nsga2` e `sg-moead`; `all
 
 ## Formulação Implementada
 
-- **Representação e fenótipo:** `z = (y | n)`, onde `y` (vetor binário de tamanho `L`) indica quais linhas estão ativas e `n` (matriz inteira `L x H`) define o número de ônibus por linha e faixa horária. O fenótipo ativo é `n_eff[l, h] = M[l, h] * y[l] * n[l, h]`, onde `M[l, h]` indica se a linha opera na faixa `h`. Genes de linhas desativadas (`y[l] = 0`) ficam dormentes sem afetar a simulação.
+- **Representação e fenótipo:** matriz bidimensional `M` de dimensões `R × (1 + |H|)`, onde cada linha `i` representa um `<transitRoute>` extraído do `schedule.xml` (`R = 1463` rotas em 737 `<transitLine>` e 13 itinerários físicos no cenário atual). A coluna `0` (`y = M[:, 0]`) é binária `{0, 1}` (ativa/desativa a rota) e as colunas `1..|H|` (`n = M[:, 1:]`) são inteiros `>= 0` com a frota/viagens alocadas por faixa horária. O fenótipo aplica a máscara de ativação `n_eff[i, h] = mask[i, h] * y[i] * n[i, h]`. Se todas as rotas de um `<transitLine>` forem desativadas, o `<transitLine>` vazio é omitido do XML de saída (integridade do `transitSchedule_v2.dtd`).
 - **Objetivos (minimização):**
-  - **Z1 (min):** tempo médio de espera por embarque no transporte público, extraído dos eventos `waitingForPt` -> `PersonEntersVehicle` em `output_events.xml.gz`.
+  - **Z1 (min):** tempo médio de espera por embarque no transporte público, extraído dos eventos `waitingForPt` -> `PersonEntersVehicle` em `output_events.xml.gz` (com contabilização explícita de `unserved` e penalidade opcional `EvalConfig.unserved_wait_penalty_s`).
   - **Z2 (km):** quilometragem total da frota, calculada de forma exata e determinística a partir das partidas decodificadas e de `link_lengths.csv`.
 - **Restrições (`g_i(z) <= 0`):**
-  - **Estáticas (avaliadas antes de rodar o MATSim):** limites de linhas ativas (`R_min <= soma(y) <= R_max`) e *headway* máximo específico por linha e faixa horária (`hw[l, h] <= hw_max[l, h]`).
+  - **Estáticas (avaliadas antes de rodar o MATSim):** limites de rotas ativas (`R_min <= soma(y) <= R_max`), frota global opcional (`max_fleet`) e *headway* máximo por `(rota, faixa)` e por **itinerário físico** (`itinerary_headways`).
   - **Dinâmicas (extraídas da simulação):** tolerância relativa sobre o *score* médio da baseline (`score >= score_base - tol * |score_base|`) e cobertura relativa mínima de usuários de transporte público (`pt_users / pt_users_base >= cov_min`).
 
 ## Instalação e Uso
@@ -107,7 +110,8 @@ O limite inferior de Z1 da caixa de normalização padrão é 0 (conservador); s
 
 ## Decisões de Modelagem Consolidadas
 
-- **Faixas horárias e limites:** três faixas padrão (`0-9h`, `9-16h`, `16-24h`) e teto `n_max[l] = ceil(1.5 * max_h(n_base[l, h]))`.
-- **Frota independente por faixa (`linha_h_b`):** cada faixa instancia veículos dedicados à linha, evitando sobreposição de viagens entre faixas sem alterar Z2 nem a oferta simulada.
-- **Tipo de veículo único por linha:** cada linha usa o tipo dominante observado na baseline, com capacidade fixa por veículo.
-- **Papel do substituto neural (SG-NSGA-II e SG-MOEA/D):** o comitê de MLPs estima apenas `(Z1, avg_score, coverage)` e sua incerteza `(média, desvio-padrão)` para triagem via aquisição LCB. O objetivo Z2 e as restrições estáticas são sempre calculados de forma exata, e toda solução da fronteira final é confirmada no simulador real.
+- **Faixas horárias e limites:** três faixas padrão (`0-9h`, `9-16h`, `16-24h`) e teto `n_max[r] = max(min_n_max=3, ceil(1.5 * max_h(n_base[r, h])))`.
+- **Frota independente por rota e faixa (`r{i}_h{h}_b{k}`):** cada faixa instancia veículos dedicados à rota, evitando sobreposição de viagens entre faixas sem alterar Z2 nem a oferta simulada.
+- **Tipo de veículo por rota:** cada `<transitRoute>` herda o tipo dominante observado nas suas partidas originais em `vehicles.xml`.
+- **Decomposição normalizada no MOEA/D e SG-MOEA/D:** objetivos são normalizados por `(ideal, nadir)` (atualizados apenas sobre soluções viáveis) antes da função de Tchebicheff, evitando colapso de escala entre $Z_1$ (min) e $Z_2$ (km).
+- **Papel do substituto neural (SG-NSGA-II e SG-MOEA/D):** o comitê de MLPs estima `(Z1, avg_score, coverage)` e sua incerteza `(média, desvio-padrão)` sobre features projetadas por itinerário físico quando `K < R` (evitando sobreajuste em alta dimensionalidade). O objetivo Z2 e as restrições estáticas são sempre calculados de forma exata, e toda solução da fronteira final é confirmada no simulador real.

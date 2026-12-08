@@ -76,7 +76,7 @@ def test_sample_around_baseline_gera_individuos_viaveis(calibrated_ev):
     samples = SUR.sample_around_baseline(sp, 12, np.random.default_rng(7))
     assert len(samples) == 12
     for ind in samples:
-        assert ind.validate(n_max=sp.n_max, r_min=sp.r_min, r_max=sp.r_max)
+        assert ind.validate(n_max=sp.n_max, r_min=sp.r_min, r_max=sp.r_max, n_min=sp.n_min, mask=sp.mask)
 
 
 SG_ALGOS = ["sg-nsga2", "sg-moead"]
@@ -207,8 +207,8 @@ def test_sg_moead_atribui_subproblemas_com_viaveis_primeiro(calibrated_ev):
     assert strat.neighbors.shape[0] == n_sub
     n_feasible_init = sum(r.cv <= 0.0 for r in run.all_results)
     assert int(np.sum(strat.pop_CV <= 0.0)) == min(n_sub, n_feasible_init)
-    measured_f = np.asarray([r.f for r in run.all_results if r.measured])
-    np.testing.assert_allclose(strat.ideal, measured_f.min(axis=0))
+    feas_measured_f = np.asarray([r.f for r in run.all_results if r.measured and r.cv <= 0.0])
+    np.testing.assert_allclose(strat.ideal, feas_measured_f.min(axis=0))
 
 
 def _sg_moead_pronto(calibrated_ev):
@@ -231,7 +231,7 @@ def test_sg_moead_pool_e_selecao_respeitam_dominio_e_diversidade(calibrated_ev):
     assert len(keys) == len(set(keys))
     assert not (set(keys) & run.evaluated_keys)
     for ind in pool:
-        assert ind.validate(n_max=run.sp.n_max, r_min=run.sp.r_min, r_max=run.sp.r_max)
+        assert ind.validate(n_max=run.sp.n_max, r_min=run.sp.r_min, r_max=run.sp.r_max, n_min=run.sp.n_min, mask=run.sp.mask)
 
     k = min(4, len(pool))
     picked = strat.select(run, pool, owners, k)

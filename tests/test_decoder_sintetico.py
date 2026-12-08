@@ -1,8 +1,4 @@
-"""Casos de borda do decodificador, com um cenário SINTÉTICO (tests/make_scenario.py).
-
-Independem de scenario/: cada teste constrói os dados de que precisa.
-Rodar: python -m pytest tests -q
-"""
+"""Casos de borda do decodificador em nível de rotas, com cenário SINTÉTICO (tests/make_scenario.py)."""
 import collections
 import sys
 from pathlib import Path
@@ -27,23 +23,24 @@ def base(sc):
     return Baseline(sc / "schedule.xml", sc / "vehicles.xml")
 
 
-def test_sentido_ausente_na_faixa(base):
-    """Linha 0400 não tem viagens V entre 9h e 16h: o decodificador não pode inventá-las
-    nem diluir as viagens reais do sentido I (antes: 35 reais viravam 18 e surgiam 18 em V)."""
-    l, h = base.li["line_0400"], 1
-    assert base.dirs_h[(l, h)] == ["I"]
+def test_rota_sem_servico_na_faixa(base):
+    """Rota 0400_V não tem partidas entre 9h e 16h (mask False): não gera partidas nessa faixa."""
+    r_v = base.ri[("line_0400", "0400_V")]
+    r_i = base.ri[("line_0400", "0400_I")]
+    assert not base.mask[r_v, 1]
+    assert base.mask[r_i, 1]
     y, n = base.encode_baseline()
     deps, warn = plan(base, y, n)
-    dec = collections.Counter(d["dir"] for d in deps if d["l"] == l and d["h"] == h)
-    real_i = len(base.groups[(l, "I", h)])
-    assert dec.get("V", 0) == 0
-    assert abs(dec["I"] - real_i) <= max(3, 0.1 * real_i)
-    assert not [w for w in warn if w[0] == "line_0400" and w[1] == h]
+    dec_v = sum(1 for d in deps if d["r"] == r_v and d["h"] == 1)
+    dec_i = sum(1 for d in deps if d["r"] == r_i and d["h"] == 1)
+    assert dec_v == 0
+    assert dec_i == base.c0[r_i, 1]
+    assert not [w for w in warn if w[0] == "0400_I" and w[1] == 1]
 
 
 def test_offsets_opcionais(base, tmp_path):
-    """O schedule sintético (como o do MATSim) não tem arrivalOffset na 1ª parada nem
-    departureOffset na última. A leitura aceita e o XML decodificado traz os dois em todas."""
+    """O schedule sintético não tem arrivalOffset na 1ª parada nem departureOffset na última.
+    A leitura aceita e o XML decodificado traz os dois em todas, preservando a ordem."""
     y, n = base.encode_baseline()
     decode(base, y, n, tmp_path)
     root = etree.parse(str(tmp_path / "transitSchedule.xml"), PARSER).getroot()
@@ -62,20 +59,40 @@ def test_offsets_ausentes_nos_dois_atributos(sc, tmp_path):
         Baseline(tmp_path / "schedule.xml", sc / "vehicles.xml")
 
 
-def test_janela_comeca_no_primeiro_sentido(base):
-    """A 1ª partida decodificada do 1º sentido cai na 1ª partida REAL desse sentido na faixa
-    (antes a janela vinha do sentido com mais viagens e a fase do serviço se deslocava)."""
+def test_janela_comeca_na_primeira_partida_real_da_rota(base):
+    """A 1ª partida decodificada de cada (rota, faixa) coincide com a 1ª partida real."""
     y, n = base.encode_baseline()
     deps, _ = plan(base, y, n)
-    for (l, h), dirs in base.dirs_h.items():
-        d0 = dirs[0]
-        dec0 = min(x["dep"] for x in deps if x["l"] == l and x["h"] == h and x["dir"] == d0)
-        real0 = min(t.dep for t in base.groups[(l, d0, h)])
-        assert abs(dec0 - real0) < 1, (l, h)
+    for (r, h), ds in base.route_band_deps.items():
+        dec0 = min(x["dep"] for x in deps if x["r"] == r and x["h"] == h)
+        real0 = min(d["departure_s"] for d in ds)
+        assert abs(dec0 - real0) < 1, (r, h)
+
+
+def test_linha_vazia_removida_e_parcial_mantida(base, tmp_path):
+    """Desativar 1 rota de line_0400 mantém a linha com a outra rota; desativar ambas remove a linha."""
+    y, n = base.encode_baseline()
+    r_i = base.ri[("line_0400", "0400_I")]
+    r_v = base.ri[("line_0400", "0400_V")]
+
+    y_half = y.copy()
+    y_half[r_v] = 0
+    decode(base, y_half, n, tmp_path / "half")
+    root_half = etree.parse(str(tmp_path / "half" / "transitSchedule.xml"), PARSER).getroot()
+    ln_half = root_half.find("./transitLine[@id='line_0400']")
+    assert ln_half is not None
+    assert [rt.get("id") for rt in ln_half.findall("transitRoute")] == ["0400_I"]
+
+    y_none = y.copy()
+    y_none[r_i] = 0
+    y_none[r_v] = 0
+    decode(base, y_none, n, tmp_path / "none")
+    root_none = etree.parse(str(tmp_path / "none" / "transitSchedule.xml"), PARSER).getroot()
+    assert root_none.find("./transitLine[@id='line_0400']") is None
 
 
 def test_baseline_sem_ciclos_inviaveis(base):
-    """Em dados regulares o ciclo calibrado cobre ida + volta (nenhum aviso do plan)."""
+    """Em dados regulares o ciclo calibrado cobre o tempo de percurso da rota."""
     y, n = base.encode_baseline()
     assert plan(base, y, n)[1] == []
 
