@@ -198,3 +198,99 @@ def test_fronteira_exclui_solucoes_viaveis_nao_medidas_no_simulador(calibrated_e
     assert len(front_f) == len(front_inds) == 1
     np.testing.assert_allclose(front_f[0], real.f)
 
+
+
+# ----------------------------------------------------------------------------------------------
+# Protocolo de comparação (auditoria, item 5): término por orçamento de simulações reais
+# ----------------------------------------------------------------------------------------------
+def _alg_falso(ledger, n_gen):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(problem=SimpleNamespace(ledger=ledger), n_gen=n_gen)
+
+
+def _r(key, status="ok"):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(key=key, status=status, metrics={"sim_runtime_s": 1.0})
+
+
+def test_termination_por_orcamento_para_so_quando_gasta_as_simulacoes_reais():
+    from protocol import SimLedger
+
+    led = SimLedger()
+    term = OPT.SimBudgetTermination(budget=5, max_gen=50, patience=3)
+    led.register([_r("a"), _r("b")])
+    term.update(_alg_falso(led, 1))
+    assert term.perc < 1.0 and term.reason is None
+    led.register([_r("a"), _r("b")])                       # repetidas: geração inteira sem custo, ainda não termina
+    term.update(_alg_falso(led, 2))
+    assert term.perc < 1.0 and term.reason is None
+    led.register([_r("c"), _r("d"), _r("e")])
+    term.update(_alg_falso(led, 3))
+    assert term.perc >= 1.0 and term.reason == "budget"
+
+
+def test_termination_guardas_contra_laco_sem_fim():
+    from protocol import SimLedger
+
+    led = SimLedger()
+    led.register([_r("a")])
+    term = OPT.SimBudgetTermination(budget=100, max_gen=50, patience=3)
+    chamadas = 0
+    while term.reason is None and chamadas < 20:           # nenhuma simulação nova: estagna após `patience` gerações
+        chamadas += 1
+        term.update(_alg_falso(led, chamadas))
+    assert term.reason == "stagnation" and chamadas == 4
+
+    led2 = SimLedger()
+    t2 = OPT.SimBudgetTermination(budget=100, max_gen=4, patience=50)
+    for g in range(1, 5):
+        led2.register([_r(f"k{g}")])
+        t2.update(_alg_falso(led2, g))
+    assert t2.reason == "max_gen" and t2.perc >= 1.0
+
+
+@pytest.mark.parametrize("algo", ["nsga2", "moead"])
+def test_execucao_com_orcamento_em_simulacoes_reais(calibrated_ev, algo):
+    res = OPT.run_algorithm(calibrated_ev, algo=algo, pop_size=8, n_gen=3, seed=7, budget=20, matsim_seed=999)
+    assert res.budget == 20 and res.matsim_seed == 999 and {r.seed for r in res.all_results} == {999}
+    assert res.stop_reason in ("budget", "max_gen", "stagnation")
+    assert len(res.sim_cum) == len(res.all_results)
+    distintas = {r.key for r in res.all_results if r.status != "static_infeasible"}
+    assert res.n_sim == len(distintas) == res.sim_cum[-1]
+    if res.stop_reason == "budget":
+        assert res.n_sim >= 20
+
+    dentro = res.results_at_budget()
+    assert res.sim_cum[len(dentro) - 1] <= 20
+    chaves_dentro = {r.key for r in dentro}
+    assert len(res.front_individuals) >= 1
+    for ind in res.front_individuals:                      # a fronteira só tem pontos gastos DENTRO do orçamento
+        assert calibrated_ev.key(ind.y, ind.n, 999) in chaves_dentro
+    d = res.to_dict()
+    assert d["n_sim_at_budget"] <= 20 and d["n_evaluations"] == len(dentro) and len(d["eval_log"]) == len(res.all_results)
+
+
+def test_execucao_sem_orcamento_mantem_o_comportamento_antigo(calibrated_ev):
+    res = OPT.run_algorithm(calibrated_ev, algo="nsga2", pop_size=6, n_gen=2, seed=5)
+    assert res.budget is None and res.stop_reason == "n_gen" and len(res.gen_summary) == 2
+    assert len(res.results_at_budget()) == len(res.all_results)
+    assert res.matsim_seed == calibrated_ev.cfg.seed
+
+
+def test_stop_reason_le_o_termino_que_o_pymoo_realmente_usou():
+    """O ``minimize`` pode copiar o objeto de término: ``reason`` só existe na cópia (res.algorithm.termination)."""
+    from types import SimpleNamespace
+
+    from protocol import SimLedger
+
+    original = OPT.SimBudgetTermination(budget=5, max_gen=10)
+    copia = OPT.SimBudgetTermination(budget=5, max_gen=10)
+    copia.reason = "stagnation"
+    res = SimpleNamespace(algorithm=SimpleNamespace(termination=copia))
+    problem = SimpleNamespace(ledger=SimLedger())
+    assert OPT._stop_reason(res, original, problem, 5) == "stagnation"
+    assert OPT._stop_reason(SimpleNamespace(), original, problem, 5) == "unknown"      # nada preenchido e nada gasto
+    original.reason = "budget"
+    assert OPT._stop_reason(SimpleNamespace(), original, problem, 5) == "budget"

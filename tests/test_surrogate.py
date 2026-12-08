@@ -336,3 +336,53 @@ def test_sg_alcanca_hv_competitivo_com_menos_avaliacoes(calibrated_ev):
         m = run_metrics(res.all_results, ideal=ideal, nadir=nadir)
         assert m["hv"] > 0.0, algo
         assert m["feasibility_rate"] > 0.0, algo
+
+
+# ----------------------------------------------------------------------------------------------
+# Protocolo de comparação (auditoria, item 5): orçamento em simulações reais e semente do MATSim
+# ----------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("algo", ["sg-nsga2", "sg-moead"])
+def test_sg_orcamento_e_simulacoes_reais_e_nao_depende_do_cache(calibrated_ev, algo):
+    """A 2ª execução (mesma semente) acha tudo no cache: nenhuma simulação física, mesmo orçamento gasto."""
+    kw = dict(pop_size=8, n_gen=6, seed=21, epochs=40, max_evals=20, init_evals=8, evals_per_gen=4,
+              retrain_every=1, matsim_seed=777)
+    a = SUR.run_sg_algorithm(calibrated_ev, algo, **kw)
+    fisicas = len(calibrated_ev.runner.calls)
+    b = SUR.run_sg_algorithm(calibrated_ev, algo, **kw)
+
+    assert len(calibrated_ev.runner.calls) == fisicas                       # tudo veio do cache
+    assert all(r.status == "cached" for r in b.all_results)
+    assert a.n_sim == b.n_sim == 20 and a.stop_reason == b.stop_reason == "budget"
+    assert a.budget == 20 and a.sim_cum[-1] == 20 and len(a.sim_cum) == len(a.all_results)
+    assert a.sim_cost_s == pytest.approx(b.sim_cost_s)                      # custo ORIGINAL, não o do acerto de cache
+    np.testing.assert_allclose(a.front_f, b.front_f)
+
+
+def test_sg_inviavel_estatico_nao_gasta_orcamento(calibrated_ev):
+    from individual import Individual
+
+    cfg = SUR.SGConfig(pop_size=6, n_gen=2, max_evals=10, epochs=40, n_models=2)
+    run = SUR._SurrogateRun(calibrated_ev, cfg, seed=1, workers=1)
+    sp = SearchSpace.from_evaluator(calibrated_ev)
+    sem_linhas = Individual(np.zeros(sp.L, dtype=int), sp.n0)               # viola R_min: nunca vai ao simulador
+    res = run.evaluate([sem_linhas, sp.baseline()])
+    assert res[0].status == "static_infeasible" and res[1].measured
+    assert run.ledger.n_sim == 1 and run.remaining == 9
+
+
+def test_sg_usa_a_semente_do_matsim_informada_e_a_registra(calibrated_ev):
+    res = SUR.run_sg_nsga2(calibrated_ev, pop_size=6, n_gen=2, seed=3, epochs=40, max_evals=12, matsim_seed=4242)
+    assert res.matsim_seed == 4242 and {r.seed for r in res.all_results} == {4242}
+    padrao = SUR.run_sg_nsga2(calibrated_ev, pop_size=6, n_gen=2, seed=3, epochs=40, max_evals=12)
+    assert padrao.matsim_seed == calibrated_ev.cfg.seed                      # sem matsim_seed: a do avaliador (antigo)
+
+
+def test_sg_resultado_serializa_status_log_e_orcamento(calibrated_ev):
+    res = SUR.run_sg_nsga2(calibrated_ev, pop_size=6, n_gen=3, seed=8, epochs=40, max_evals=14, matsim_seed=555)
+    d = res.to_dict()
+    assert d["budget"] == 14 and d["n_sim"] == d["n_sim_at_budget"] == 14 and d["matsim_seed"] == 555
+    assert len(d["eval_log"]) == d["n_requests_total"] == len(res.all_results)
+    assert [r["n_sim"] for r in d["eval_log"]] == sorted(r["n_sim"] for r in d["eval_log"])
+    assert all(g["n_sim_cum"] <= 14 for g in d["gen_summary"]) and d["gen_summary"][-1]["n_sim_cum"] == 14
+    assert d["status"]["counts"]["static_infeasible"] == 0 and 0.0 <= d["status"]["feasible_given_simulated"] <= 1.0
+    json.dumps(d)                                                            # tudo serializável

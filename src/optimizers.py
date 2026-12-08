@@ -7,6 +7,7 @@ MOEA/D exato e pelo SG-MOEA/D em ``surrogate.py``.
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 from pymoo.algorithms.moo.moead import MOEAD, default_decomp, default_ref_dirs
@@ -16,6 +17,7 @@ from pymoo.core.mutation import Mutation
 from pymoo.core.problem import Problem
 from pymoo.core.repair import Repair
 from pymoo.core.sampling import Sampling
+from pymoo.core.termination import Termination
 from pymoo.optimize import minimize
 from pymoo.termination import get_termination
 from pymoo.util.nds.non_dominated_sorting import NonDominatedSorting
@@ -25,6 +27,7 @@ from scipy.spatial.distance import cdist
 from individual import Individual
 from metrics import feasibility_rate, mean_cv
 from operators import MUT_PROBS, SearchSpace, crossover, init_population, mutate, repair
+from protocol import SimLedger, eval_log, prefix_at_budget, status_counts
 
 
 EXACT_ALGOS = ("nsga2", "moead")
@@ -80,6 +83,10 @@ class BusOptProblem(Problem):
         self.all_results = []
         self.all_individuals = []
         self.generations = []
+        # contabilidade LÓGICA de simulações reais desta execução (ver protocol.SimLedger)
+        self.ledger = SimLedger()
+        self.sim_cum = []          # n_sim acumulado DEPOIS de cada resultado de ``all_results``
+        self.gen_sim_cum = []      # n_sim acumulado ao fim de cada chamada de avaliação
 
         L, H = self.sp.L, self.sp.H
         xl = np.concatenate([np.zeros(L, dtype=int), np.maximum(self.sp.n_min, 1).ravel()])
@@ -92,6 +99,8 @@ class BusOptProblem(Problem):
         self.all_individuals.extend(inds)
         self.all_results.extend(results)
         self.generations.append(results)
+        self.sim_cum.extend(self.ledger.register(results))
+        self.gen_sim_cum.append(int(self.ledger.n_sim))
         out["F"] = np.array([r.f for r in results], dtype=float)
         out["G"] = np.array([r.g_vector() for r in results], dtype=float)
 
@@ -257,6 +266,38 @@ class ConstrainedMOEAD(MOEAD):
             self.pop[N[idx]] = off_ind.copy()
 
 
+class SimBudgetTermination(Termination):
+    """Termina quando a execução já gastou ``budget`` simulações reais DISTINTAS.
+
+    O ``n_gen`` do pymoo conta gerações, e uma geração inclui duplicatas de fenótipo e acertos de cache
+    que não custam simulação: com ``n_gen`` fixo, o orçamento real dos algoritmos exatos fica abaixo do
+    nominal e deixa de ser comparável ao dos SG-. Aqui o orçamento é medido no ``SimLedger`` do problema.
+
+    O pymoo só consulta o término ao fim de cada geração; por isso a execução pode passar do orçamento
+    em até uma geração. As métricas descartam o excesso (``protocol.prefix_at_budget``).
+    Guardas contra laço sem fim: ``max_gen`` e ``patience`` (gerações seguidas sem nenhuma simulação nova).
+    ``reason`` registra por que parou: ``budget``, ``max_gen`` ou ``stagnation``.
+    """
+
+    def __init__(self, budget, max_gen, patience=5):
+        super().__init__()
+        self.budget, self.max_gen, self.patience = int(budget), int(max_gen), int(patience)
+        self.reason = None
+        self._last, self._stall = -1, 0
+
+    def _update(self, algorithm):
+        n_sim = algorithm.problem.ledger.n_sim
+        self._stall = self._stall + 1 if n_sim == self._last else 0
+        self._last = n_sim
+        if n_sim >= self.budget:
+            self.reason = "budget"
+        elif algorithm.n_gen >= self.max_gen:
+            self.reason = "max_gen"
+        elif self._stall >= self.patience:
+            self.reason = "stagnation"
+        return 1.0 if self.reason else min(0.999, n_sim / max(self.budget, 1))
+
+
 def build_nsga2(sp, pop_size=40, pc=0.9, pm=0.2, probs=MUT_PROBS, eliminate_duplicates=True, seed=None):
     """Constrói instância do NSGA-II configurada com os operadores do domínio."""
     r_samp, r_cross, r_mut, r_rep = _operator_rngs(seed)
@@ -328,6 +369,13 @@ def _extract_aligned_front(problem):
 
 @dataclass
 class OptimizationResult:
+    """Resultado de uma execução.
+
+    ``all_results`` guarda TODAS as avaliações pedidas, em ordem cronológica; ``sim_cum`` (paralelo)
+    é o nº de simulações reais distintas acumulado após cada uma. ``budget`` é o orçamento em
+    simulações reais: fronteira, contagens e status (``to_dict``) valem para o prefixo que cabe nele,
+    e ``eval_log`` guarda o histórico inteiro para recortar em qualquer orçamento menor depois.
+    """
     algorithm: str
     seed: int
     pop_size: int
@@ -337,27 +385,61 @@ class OptimizationResult:
     all_results: list
     gen_summary: list = field(default_factory=list)
     runtime_s: float = 0.0
+    sim_cum: list = field(default_factory=list)
+    budget: int = None
+    n_sim: int = 0                    # simulações reais distintas gastas (pode passar de ``budget``)
+    sim_cost_s: float = 0.0           # soma dos tempos ORIGINAIS dessas simulações (independe do cache)
+    stop_reason: str = None
+    matsim_seed: int = None
+
+    def results_at_budget(self):
+        """Prefixo cronológico de ``all_results`` que cabe em ``budget`` simulações reais."""
+        if not self.sim_cum:
+            return list(self.all_results)
+        return list(self.all_results[: prefix_at_budget(self.sim_cum, self.budget)])
 
     def to_dict(self):
+        res = self.results_at_budget()
+        n_sim_b = int(self.sim_cum[len(res) - 1]) if self.sim_cum and len(res) else 0
         return {
             "algorithm": self.algorithm,
             "seed": self.seed,
             "pop_size": self.pop_size,
             "n_gen": self.n_gen,
             "runtime_s": round(self.runtime_s, 3),
-            "n_evaluations": len(self.all_results),
-            "n_feasible": int(sum(r.feasible for r in self.all_results)),
-            "feasibility_rate": feasibility_rate(self.all_results),
-            "mean_cv": mean_cv(self.all_results),
+            "matsim_seed": self.matsim_seed,
+            "budget": self.budget,
+            "n_sim": int(self.n_sim),
+            "n_sim_at_budget": n_sim_b,
+            "sim_cost_s": round(float(self.sim_cost_s), 3),
+            "stop_reason": self.stop_reason,
+            "n_evaluations": len(res),
+            "n_requests_total": len(self.all_results),
+            "n_feasible": int(sum(r.feasible for r in res)),
+            "feasibility_rate": feasibility_rate(res),
+            "mean_cv": mean_cv(res),
+            "status": status_counts(res),
             "front_f": self.front_f.tolist(),
             "front_genotypes": [{"y": ind.y.tolist(), "n": ind.n.tolist()} for ind in self.front_individuals],
             "gen_summary": self.gen_summary,
+            "eval_log": eval_log(self.all_results, self.sim_cum) if self.sim_cum else [],
         }
 
     def save_json(self, path):
         p = Path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps(self.to_dict(), indent=2))
+
+
+def _stop_reason(res, termination, problem, budget):
+    """Por que a execução parou. O ``minimize`` do pymoo pode trabalhar com uma CÓPIA do objeto de término, e
+    é nela que ``reason`` é preenchido: por isso lê-se primeiro de ``res.algorithm.termination``."""
+    used = getattr(getattr(res, "algorithm", None), "termination", None)
+    for t in (used, termination):
+        reason = getattr(t, "reason", None)
+        if reason:
+            return reason
+    return "budget" if problem.ledger.n_sim >= budget else "unknown"
 
 
 def run_algorithm(
@@ -372,10 +454,24 @@ def run_algorithm(
     probs=MUT_PROBS,
     n_neighbors=15,
     verbose=False,
+    budget=None,
+    matsim_seed=None,
+    max_gen_factor=3.0,
+    patience=5,
 ):
-    """Executa NSGA-II ou MOEA/D via pymoo e devolve OptimizationResult."""
+    """Executa NSGA-II ou MOEA/D via pymoo e devolve OptimizationResult.
+
+    ``budget``: orçamento em simulações reais DISTINTAS (ver ``SimBudgetTermination``). É o modo do
+    protocolo de comparação, em que todos os algoritmos gastam o mesmo número de simulações. A execução
+    para no orçamento, em ``max_gen_factor * budget / pop_size`` gerações ou após ``patience`` gerações
+    sem simulação nova; a fronteira e as contagens valem para o prefixo que cabe no orçamento.
+    Sem ``budget`` (padrão, comportamento antigo) a parada é por ``n_gen`` e nada é recortado.
+
+    ``matsim_seed``: semente do MATSim desta execução (padrão: ``ev.cfg.seed``).
+    """
     sp = SearchSpace.from_evaluator(ev)
-    problem = BusOptProblem(ev, sp=sp, workers=workers, seed=ev.cfg.seed)
+    msim = int(ev.cfg.seed if matsim_seed is None else matsim_seed)
+    problem = BusOptProblem(ev, sp=sp, workers=workers, seed=msim)
 
     algo_name = algo.lower().strip()
     if algo_name == "nsga2":
@@ -387,7 +483,11 @@ def run_algorithm(
     else:
         raise ValueError(f"Algoritmo desconhecido '{algo}': use 'nsga2' ou 'moead'")
 
-    termination = get_termination("n_gen", n_gen)
+    if budget is None:
+        termination = get_termination("n_gen", n_gen)
+    else:
+        max_gen = max(int(n_gen), int(np.ceil(max_gen_factor * budget / max(pop_size, 1))))
+        termination = SimBudgetTermination(budget, max_gen=max_gen, patience=patience)
     res = minimize(
         problem,
         algorithm,
@@ -397,7 +497,11 @@ def run_algorithm(
         verbose=verbose,
     )
 
-    front_f, front_inds = _extract_aligned_front(problem)
+    n_keep = prefix_at_budget(problem.sim_cum, budget)
+    at_budget = SimpleNamespace(
+        all_individuals=problem.all_individuals[:n_keep], all_results=problem.all_results[:n_keep]
+    )
+    front_f, front_inds = _extract_aligned_front(at_budget)
 
     gen_summary = []
     for g_idx, g_res in enumerate(problem.generations):
@@ -405,6 +509,7 @@ def run_algorithm(
         gen_summary.append({
             "gen": g_idx,
             "n_eval": len(g_res),
+            "n_sim_cum": int(problem.gen_sim_cum[g_idx]),
             "n_feasible": len(g_good),
             "feasibility_rate": feasibility_rate(g_res),
             "mean_cv": mean_cv(g_res),
@@ -423,4 +528,10 @@ def run_algorithm(
         all_results=problem.all_results,
         gen_summary=gen_summary,
         runtime_s=runtime_s,
+        sim_cum=list(problem.sim_cum),
+        budget=None if budget is None else int(budget),
+        n_sim=int(problem.ledger.n_sim),
+        sim_cost_s=float(problem.ledger.cost_s),
+        stop_reason="n_gen" if budget is None else _stop_reason(res, termination, problem, budget),
+        matsim_seed=msim,
     )

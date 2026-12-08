@@ -729,9 +729,13 @@ class Evaluator:
                 f.write(line + "\n")
 
     # ------------------------------------------------------------------ baseline
-    def calibrate(self, seeds=None):
-        """Roda a baseline REGULARIZADA, ``decode(encode(real))``, e fixa a referência do score,
-        da cobertura e do Z1 (média sobre as sementes). Reaproveita o cache em disco."""
+    def measure_reference(self, seeds=None):
+        """Mede a baseline REGULARIZADA, ``decode(encode(real))``, nas ``seeds`` e devolve o dict de
+        referência (Z1, score, usuários de PT: média sobre as sementes). NÃO altera ``self.ref``.
+
+        Serve para a validação final de fronteiras: a baseline tem de ser medida com as MESMAS
+        sementes (e a mesma quantidade delas) dos candidatos, senão compara-se uma média de R
+        sementes com uma única observação. Reaproveita o cache em disco."""
         seeds = tuple(seeds or self.cfg.baseline_seeds)
         sims = [self.simulate(self.y0, self.n0, s)[0] for s in seeds]
         mean = lambda k: float(np.mean([s[k] for s in sims]))      # noqa: E731
@@ -740,12 +744,21 @@ class Evaluator:
                    seeds=list(seeds))
         if ref["pt_users"] <= 0:
             raise EvaluationError("a baseline não tem usuários de PT: a cobertura relativa não faz sentido")
+        return ref
+
+    def calibrate(self, seeds=None):
+        """Roda a baseline (``measure_reference``) e FIXA a referência do score, da cobertura e do Z1
+        (média sobre as sementes) usada por ``evaluate``. Reaproveita o cache em disco."""
+        ref = self.measure_reference(seeds)
         self.ref = ref
         self._atomic_json(self.runs_dir / "baseline.json", dict(tag=self.tag, **ref))
         return ref
 
-    def sim_constraints(self, sim):
-        c, ref = self.cfg, self.ref
+    def sim_constraints(self, sim, ref=None):
+        """g_i dependentes da simulação. ``ref`` (opcional) substitui ``self.ref``: é como a validação
+        final compara candidatos e baseline medidos com as mesmas sementes."""
+        c = self.cfg
+        ref = self.ref if ref is None else ref
         base_s = ref["score"]
         thr = base_s - c.score_tol * abs(base_s)         # com base < 0, 0.95*base exigiria MELHORAR
         cov = sim["pt_users"] / ref["pt_users"]
@@ -799,6 +812,9 @@ class Evaluator:
             metrics["z2_km_java"] = sim["vehicle_km_java"]                # ~ soma do 1º link de cada partida
             metrics["z2_gap_km"] = st["z2_km"] - sim["vehicle_km_java"]
         metrics["score_source"] = sim["score_source"]
+        # custo ORIGINAL da simulação (vem do result.json, então vale também num acerto de cache):
+        # é a base para comparar custo entre algoritmos sem depender de quem rodou primeiro
+        metrics["sim_runtime_s"] = float(sim.get("runtime_s") or 0.0)
         return self._finish(key, "ok" if fresh else "cached", seed, sim["avg_wait"] if measured else z1_pen,
                             st["z2_km"], g, measured, metrics, t0)
 

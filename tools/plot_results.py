@@ -1,8 +1,18 @@
-"""Análise estatística e geração de figuras (PDF + PNG 300 DPI) para o bus_opt."""
+"""Análise estatística e geração de figuras (PDF + PNG 300 DPI) para o bus_opt.
+
+Protocolo de comparação (ver src/protocol.py e src/stats.py):
+  * HV e IGD usam a referência FIXA de ``<runs>/reference.json`` (caixa de normalização analítica e
+    fronteira de referência congelada), nunca a união de quem está sendo comparado;
+  * as execuções são recortadas por orçamento de SIMULAÇÕES REAIS (``--budgets``): ``own`` (cada uma no
+    seu orçamento), ``common`` (todas no menor orçamento: mesmas simulações para todos) ou um número;
+  * testes de Mann–Whitney (ou Wilcoxon pareado, ``--paired``), A12 e correção de Holm por métrica;
+  * Figura 2: HV x simulações reais (mediana e IQR entre sementes) e viabilidade entre as simuladas.
+"""
 import argparse
 import csv
 import json
 import sys
+import warnings
 from pathlib import Path
 
 import matplotlib
@@ -18,6 +28,8 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tools")]
 from decoder import Baseline  # noqa: E402
 from metrics import hypervolume_2d, igd, nondominated, normalize, pareto_front, reference_front  # noqa: E402
 from optimizers import ALGO_LABELS, algo_label  # noqa: E402
+from protocol import ReferenceSpec, freeze_reference_front, front_at_budget, hv_curve  # noqa: E402
+from stats import a12_label, compare_algorithms, summarize  # noqa: E402
 from surrogate import TARGET_NAMES, SurrogateEnsemble, evaluate_regression, load_dataset_jsonl  # noqa: E402
 
 LEGACY_ALGO_IDS = {"saea": "sg-nsga2"}
@@ -179,50 +191,118 @@ def load_opt_results(runs_dir, algos=None):
     return records
 
 
-def compute_summary(records, hv_ref=(1.1, 1.1)):
-    fronts = []
-    for rec in records:
-        arr = np.asarray(rec.get("front_f", []), dtype=float).reshape(-1, 2)
-        if len(arr):
-            fronts.append(arr)
+def load_reference(runs_dir, path=None):
+    """``ReferenceSpec`` de ``path`` (padrão ``<runs>/reference.json``) ou None se não existir."""
+    p = Path(path) if path else Path(runs_dir) / "reference.json"
+    return ReferenceSpec.load(p) if p.exists() else None
 
-    if not fronts:
-        return [], {}, None, None, None
 
-    ref_f = reference_front(*fronts)
-    ideal = ref_f.min(axis=0)
-    nadir = ref_f.max(axis=0)
-    ref_norm = normalize(ref_f, ideal, nadir)
+def _own_budget(rec):
+    """Orçamento de simulações reais da execução (campo ``budget``; sem ele, o último ``n_sim`` do log)."""
+    if rec.get("budget"):
+        return int(rec["budget"])
+    log = rec.get("eval_log") or []
+    return int(log[-1]["n_sim"]) if log else int(rec.get("n_evaluations", 0))
+
+
+def _budget_for(rec, budget):
+    """Orçamento efetivo: ``budget`` explícito ou, se None, o da própria execução (None sem log: tudo)."""
+    if budget is not None:
+        return int(budget)
+    return _own_budget(rec) if rec.get("eval_log") else None
+
+
+def run_front(rec, budget=None, validated=False):
+    """Fronteira (n, 2) da execução no orçamento de simulações reais.
+
+    Com ``eval_log`` recorta o histórico no orçamento (``budget=None``: o da própria execução). Sem log
+    (arquivos antigos) devolve a ``front_f`` salva, que não pode ser recortada. ``validated=True`` usa a
+    fronteira reavaliada com sementes independentes (``tools/validate_fronts.py``), se houver.
+    """
+    if validated:
+        arr = rec.get("validated_front_f")
+        return np.asarray(arr if arr is not None else [], dtype=float).reshape(-1, 2)
+    if rec.get("eval_log"):
+        return front_at_budget(rec["eval_log"], _budget_for(rec, budget))
+    return np.asarray(rec.get("front_f", []), dtype=float).reshape(-1, 2)
+
+
+def _log_rates(rec, budget):
+    """(n_sim no orçamento, nº de requisições, viável/simulado, CV médio) a partir do log; None sem log."""
+    log = rec.get("eval_log")
+    if not log:
+        return None
+    b = _budget_for(rec, budget)
+    part = [r for r in log if b is None or r["n_sim"] <= b]
+    n_sim = max((r["n_sim"] for r in part), default=0)
+    # uma requisição repetida (mesma chave) não é uma simulação nova: conta só quando n_sim aumenta
+    new, prev = [], 0
+    for r in part:
+        if r["n_sim"] > prev:
+            new.append(r)
+            prev = r["n_sim"]
+    feas = sum(r["cls"] == "feasible" for r in new)
+    return dict(n_sim=n_sim, n_requests=len(part), n_feasible=sum(r["feasible"] for r in part),
+                feasible_given_simulated=(feas / len(new)) if new else 0.0,
+                mean_cv=float(np.mean([r["cv"] for r in part])) if part else 0.0,
+                feasibility_rate=float(np.mean([r["feasible"] for r in part])) if part else 0.0)
+
+
+def compute_summary(records, hv_ref=(1.1, 1.1), ref=None, budget=None, validated=False):
+    """Métricas por execução e agregadas por algoritmo.
+
+    ``ref`` (``ReferenceSpec``): referência FIXA para HV (caixa analítica e ``hv_ref``) e IGD (fronteira
+    congelada, ``igd`` = NaN se ainda não existir). Sem ``ref`` volta ao comportamento antigo, com ideal,
+    nadir e fronteira de referência tirados da união das fronteiras recebidas: os números então
+    dependem de QUEM está no conjunto e não são comparáveis entre análises diferentes.
+    ``budget``: simulações reais a considerar em cada execução (None: o orçamento próprio de cada uma).
+    Devolve ``(per_run, grouped, ref_f, ideal, nadir)``.
+    """
+    fronts = [run_front(rec, budget, validated) for rec in records]
+    if ref is not None:
+        ideal, nadir, hv_ref = np.asarray(ref.ideal, float), np.asarray(ref.nadir, float), ref.hv_ref
+        ref_f = np.asarray(ref.ref_front, dtype=float).reshape(-1, 2) if ref.ref_front else None
+    else:
+        nonempty = [F for F in fronts if len(F)]
+        if not nonempty:
+            return [], {}, None, None, None
+        ref_f = reference_front(*nonempty)
+        ideal, nadir = ref_f.min(axis=0), ref_f.max(axis=0)
+    ref_norm = normalize(ref_f, ideal, nadir) if ref_f is not None else None
 
     per_run = []
-    for rec in records:
-        F = np.asarray(rec.get("front_f", []), dtype=float).reshape(-1, 2)
+    for rec, F in zip(records, fronts):
         if len(F):
             Fn = pareto_front(normalize(F, ideal, nadir))
             hv_val = hypervolume_2d(Fn, hv_ref)
-            igd_val = igd(Fn, ref_norm)
+            igd_val = igd(Fn, ref_norm) if ref_norm is not None else float("nan")
         else:
             hv_val = 0.0
-            igd_val = float("inf")
+            igd_val = float("inf") if ref_norm is not None else float("nan")
 
-        per_run.append(
-            {
-                "algorithm": str(rec["algorithm"]).lower(),
-                "label": algo_label(rec["algorithm"]),
-                "seed": int(rec["seed"]),
-                "n_evaluations": int(rec["n_evaluations"]),
-                "n_feasible": int(rec["n_feasible"]),
-                "feasibility_rate": float(rec["feasibility_rate"]),
-                "mean_cv": float(rec["mean_cv"]),
-                "n_front": int(len(F)),
-                "runtime_s": float(rec.get("runtime_s", 0.0)),
-                "hv": float(hv_val),
-                "igd": float(igd_val),
-            }
-        )
+        lg = None if validated else _log_rates(rec, budget)
+        row = {
+            "algorithm": str(rec["algorithm"]).lower(),
+            "label": algo_label(rec["algorithm"]),
+            "seed": int(rec["seed"]),
+            "n_evaluations": int(lg["n_requests"]) if lg else int(rec["n_evaluations"]),
+            "n_sim": int(lg["n_sim"]) if lg else int(rec.get("n_sim", rec["n_evaluations"])),
+            "n_feasible": int(lg["n_feasible"]) if lg else int(rec["n_feasible"]),
+            "feasibility_rate": float(lg["feasibility_rate"]) if lg else float(rec["feasibility_rate"]),
+            "feasible_given_simulated": float(lg["feasible_given_simulated"]) if lg else float(
+                (rec.get("status") or {}).get("feasible_given_simulated", float("nan"))),
+            "mean_cv": float(lg["mean_cv"]) if lg else float(rec["mean_cv"]),
+            "n_front": int(len(F)),
+            "sim_cost_s": float(rec.get("sim_cost_s", float("nan"))),
+            "runtime_s": float(rec.get("runtime_s", 0.0)),
+            "hv": float(hv_val),
+            "igd": float(igd_val),
+        }
+        per_run.append(row)
 
     grouped = {}
-    metric_keys = ("n_evaluations", "hv", "igd", "feasibility_rate", "mean_cv", "n_front", "runtime_s")
+    metric_keys = ("n_evaluations", "n_sim", "hv", "igd", "feasibility_rate", "feasible_given_simulated", "mean_cv",
+                   "n_front", "sim_cost_s", "runtime_s")
     for algo in sorted({r["algorithm"] for r in per_run}, key=lambda a: (_algo_rank(a), a)):
         rows = [r for r in per_run if r["algorithm"] == algo]
         agg = {"algorithm": algo, "label": algo_label(algo), "n_seeds": len(rows)}
@@ -230,16 +310,79 @@ def compute_summary(records, hv_ref=(1.1, 1.1)):
             vals = np.asarray([r[k] for r in rows], dtype=float)
             finite = vals[np.isfinite(vals)]
             if len(finite):
-                agg[f"{k}_mean"] = float(np.mean(finite))
-                agg[f"{k}_std"] = float(np.std(finite, ddof=1)) if len(finite) > 1 else 0.0
-                agg[f"{k}_median"] = float(np.median(finite))
+                sm = summarize(finite)
+                agg[f"{k}_mean"], agg[f"{k}_std"], agg[f"{k}_median"] = sm["mean"], sm["std"], sm["median"]
+                if k in ("hv", "igd"):
+                    agg[f"{k}_q1"], agg[f"{k}_q3"] = sm["q1"], sm["q3"]
+                    agg[f"{k}_ci_lo"], agg[f"{k}_ci_hi"] = sm["ci_lo"], sm["ci_hi"]
             else:
-                agg[f"{k}_mean"] = float("inf")
-                agg[f"{k}_std"] = 0.0
-                agg[f"{k}_median"] = float("inf")
+                fill = float("nan") if np.all(np.isnan(vals)) else float("inf")
+                agg[f"{k}_mean"], agg[f"{k}_std"], agg[f"{k}_median"] = fill, 0.0, fill
         grouped[algo] = agg
 
     return per_run, grouped, ref_f, ideal, nadir
+
+
+def common_budget(records):
+    """Menor orçamento próprio entre as execuções: todas comparadas com o MESMO nº de simulações reais."""
+    budgets = [_own_budget(rec) for rec in records if rec.get("eval_log")]
+    return min(budgets) if budgets else None
+
+
+def resolve_budgets(spec, records):
+    """``['own', 'common', '150']`` -> ``[('own', None), ('common', B), ('150', 150)]`` (omite o que não se aplica)."""
+    out = []
+    for item in spec:
+        key = str(item).lower()
+        if key == "own":
+            out.append(("own", None))
+        elif key == "common":
+            b = common_budget(records)
+            if b is not None:
+                out.append((f"common({b})", b))
+        else:
+            out.append((str(int(float(key))), int(float(key))))
+    return out
+
+
+def statistical_tests(per_run, metrics=(("hv", True), ("igd", False)), paired=False, alpha=0.05):
+    """Mann–Whitney (ou Wilcoxon pareado), A12 e Holm entre todos os pares de algoritmos, por métrica."""
+    algos = sorted({r["algorithm"] for r in per_run}, key=lambda a: (_algo_rank(a), a))
+    rows = []
+    for metric, higher in metrics:
+        samples = {a: {r["seed"]: r[metric] for r in per_run if r["algorithm"] == a and np.isfinite(r[metric])}
+                   for a in algos}
+        if sum(len(v) > 0 for v in samples.values()) < 2:
+            continue
+        for row in compare_algorithms(samples, higher_is_better=higher, paired=paired, alpha=alpha, order=algos):
+            rows.append({"metric": metric, **row, "a_label": algo_label(row["a"]), "b_label": algo_label(row["b"])})
+    return rows
+
+
+def export_statistical_tests(views, out_dir):
+    """Grava ``statistical_tests.json/.csv``; ``views`` = ``{rótulo do orçamento: linhas de statistical_tests}``."""
+    out_path = Path(out_dir)
+    out_path.mkdir(parents=True, exist_ok=True)
+    flat = [{"budget": label, **row} for label, rows in views.items() for row in rows]
+    (out_path / "statistical_tests.json").write_text(json.dumps(flat, indent=2), encoding="utf-8")
+    if flat:
+        with open(out_path / "statistical_tests.csv", "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=list(flat[0].keys()))
+            writer.writeheader()
+            writer.writerows(flat)
+    return flat
+
+
+def attach_validation(records, runs_dir):
+    """Anexa ``validated_front_f`` (de ``val_<algo>_seed<seed>.json``) às execuções que têm validação."""
+    n = 0
+    for rec in records:
+        f = Path(runs_dir) / f"val_{rec['algorithm']}_seed{rec['seed']}.json"
+        if f.exists():
+            data = json.loads(f.read_text(encoding="utf-8"))
+            rec["validated_front_f"] = data.get("front_f_validated", [])
+            n += 1
+    return n
 
 
 def export_summary_tables(per_run, grouped, out_dir):
@@ -330,8 +473,82 @@ def plot_pareto_fronts(records, ref_f, anchors, out_dir):
     return save_figure(fig, out_dir, "fig1_pareto_fronts")
 
 
-def plot_convergence(records, out_dir):
+def hv_curves(records, ref, n_points=40):
+    """``{algoritmo: (x, curvas)}``: HV (referência fixa) x simulações reais, uma curva por semente.
+
+    ``x`` vai de 1 ao MENOR orçamento próprio entre as sementes do algoritmo (todas as curvas têm dado
+    em todo o intervalo; um SG com metade do orçamento simplesmente termina antes).
+    """
+    by_algo = {}
+    for rec in records:
+        if rec.get("eval_log"):
+            by_algo.setdefault(canonical_algo(rec["algorithm"]), []).append(rec)
+    out = {}
+    for algo, recs in by_algo.items():
+        top = max(1, min(_own_budget(r) for r in recs))
+        x = np.unique(np.linspace(1, top, n_points).round().astype(int))
+        out[algo] = (x, np.vstack([hv_curve(r["eval_log"], ref, x) for r in recs]))
+    return out
+
+
+def _feasible_curves(records, n_points=40):
+    """``{algoritmo: (x, curvas)}``: fração viável entre as simulações REAIS (acumulada) x nº de simulações."""
+    by_algo = {}
+    for rec in records:
+        log = rec.get("eval_log")
+        if not log:
+            continue
+        b = _own_budget(rec)
+        new, prev = [], 0
+        for r in log:                                    # requisição repetida não é simulação nova
+            if r["n_sim"] > prev:
+                new.append(r["cls"] == "feasible")
+                prev = r["n_sim"]
+        new = np.asarray(new[:b], dtype=float)
+        by_algo.setdefault(canonical_algo(rec["algorithm"]), []).append(np.cumsum(new) / np.arange(1, len(new) + 1))
+    out = {}
+    for algo, curves in by_algo.items():
+        top = max(1, min(len(c) for c in curves))
+        x = np.unique(np.linspace(1, top, n_points).round().astype(int))
+        out[algo] = (x, np.vstack([c[x - 1] for c in curves]))
+    return out
+
+
+def plot_convergence(records, out_dir, ref=None):
+    """Figura 2. Com ``eval_log`` e referência fixa: (a) HV x simulações reais (mediana e IQR entre
+    sementes) e (b) viabilidade entre as simuladas. Sem eles (arquivos antigos): o gráfico antigo, com
+    o eixo rotulado como avaliações pedidas, porque nesse caso a contagem real não existe."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 3.0))
+    modern = ref is not None and bool(records) and all(rec.get("eval_log") for rec in records)
+
+    if modern:
+        for algo, (x, curves) in _ordered(hv_curves(records, ref)):
+            st = algo_style(algo)
+            med = np.median(curves, axis=0)
+            plot_series(ax1, x, med, st, n_markers=5)
+            if len(curves) > 1:
+                ax1.fill_between(x, np.percentile(curves, 25, axis=0), np.percentile(curves, 75, axis=0),
+                                 color=st["color"], alpha=0.10, linewidth=0)
+        for algo, (x, curves) in _ordered(_feasible_curves(records)):
+            st = algo_style(algo)
+            med = 100.0 * np.median(curves, axis=0)
+            plot_series(ax2, x, med, st, n_markers=5)
+            if len(curves) > 1:
+                ax2.fill_between(x, 100.0 * np.percentile(curves, 25, axis=0), 100.0 * np.percentile(curves, 75, axis=0),
+                                 color=st["color"], alpha=0.10, linewidth=0)
+        ax1.set_xlabel("Simulações reais distintas (nº)")
+        ax1.set_ylabel("Hipervolume (referência fixa)")
+        ax1.set_title("(a) HV × simulações (mediana, IQR)")
+        ax2.set_xlabel("Simulações reais distintas (nº)")
+        ax2.set_ylabel("Viáveis entre as simuladas (%)")
+        ax2.set_title("(b) Viabilidade entre as simuladas")
+        ax2.set_ylim(0.0, 105.0)
+        for ax in (ax1, ax2):
+            style_axes(ax)
+        fig.tight_layout()
+        shared_legend(fig, ax1)
+        return save_figure(fig, out_dir, "fig2_convergence_evals")
+
     by_algo = {}
     for rec in records:
         algo = canonical_algo(rec["algorithm"])
@@ -378,11 +595,12 @@ def plot_convergence(records, out_dir):
                 grid_x, np.maximum(0.0, mf - sf), np.minimum(100.0, mf + sf), color=st["color"], alpha=0.10, linewidth=0
             )
 
-    ax1.set_xlabel("Avaliações reais no simulador (nº)")
+    # sem eval_log não há como separar simulações reais de requisições repetidas: o eixo diz o que é
+    ax1.set_xlabel("Avaliações pedidas (nº; formato antigo)")
     ax1.set_ylabel("Melhor $Z_1$ viável acumulado (min)")
     ax1.set_title("(a) Convergência de $Z_1$")
 
-    ax2.set_xlabel("Avaliações reais no simulador (nº)")
+    ax2.set_xlabel("Avaliações pedidas (nº; formato antigo)")
     ax2.set_ylabel("Taxa de viabilidade acumulada (%)")
     ax2.set_ylim(0.0, 105.0)
     ax2.set_title("(b) Viabilidade ao longo do orçamento")
@@ -547,14 +765,38 @@ def plot_fleet_decomposition(anchors, scenario_dir, dataset_path, out_dir):
 
 
 def parse(argv=None):
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--runs", default="runs/mock_opt", help="diretório com os arquivos opt_*_seed*.json")
     p.add_argument("--scenario", default="scenario", help="diretório do cenário baseline")
     p.add_argument("--dataset", default=None, help="caminho opcional para dataset.jsonl")
     p.add_argument("--out-dir", default=None, help="diretório de saída das figuras e tabelas")
     p.add_argument("--algos", nargs="+", default=None, help="filtro opcional de algoritmos (nsga2 moead sg-nsga2 sg-moead)")
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--reference", default=None, help="reference.json (padrão: <runs>/reference.json)")
+    p.add_argument("--freeze-ref-front", action="store_true",
+                   help="congela a fronteira de referência do IGD com TODAS as execuções de --runs (rode uma vez, com a campanha completa)")
+    p.add_argument("--refresh-ref-front", action="store_true",
+                   help="refaz a fronteira congelada (o IGD de análises anteriores deixa de ser comparável)")
+    p.add_argument("--budgets", nargs="+", default=["own", "common"],
+                   help="orçamentos (simulações reais) dos testes: own = o de cada execução; common = o menor entre elas; ou um número")
+    p.add_argument("--paired", action="store_true", help="Wilcoxon pareado por semente em vez de Mann–Whitney")
+    p.add_argument("--alpha", type=float, default=0.05)
+    p.add_argument("--validated", action="store_true",
+                   help="usa as fronteiras reavaliadas por tools/validate_fronts.py (val_*.json) em vez das da busca")
     return p.parse_args(argv)
+
+
+def _print_tests(views):
+    for label, rows in views.items():
+        print(f"\n=== Testes estatísticos | orçamento: {label} ===")
+        for r in rows:
+            mark = f"melhor: {algo_label(r['a'] if r['melhor'] == 'a' else r['b'])}" if r["melhor"] else "sem diferença significativa"
+            print(f"  [{r['metric'].upper()}] {r['a_label']} × {r['b_label']} (n={r['n_a']}/{r['n_b']}): "
+                  f"p={r['p']:.4f}, p_Holm={r['p_holm']:.4f}, A12={r['a12']:.3f} ({r['efeito']}) -> {mark}")
+        weak = [r for r in rows if r["min_p"] > 0.05 + 1e-12]
+        if weak:
+            print(f"  AVISO: com n={weak[0]['n_a']}/{weak[0]['n_b']} execuções o menor p possível é {weak[0]['min_p']:.3f} (> 0,05): "
+                  "o teste não consegue indicar diferença significativa. Use mais sementes.")
 
 
 def main(argv=None):
@@ -563,36 +805,74 @@ def main(argv=None):
     runs_dir = Path(args.runs)
     out_dir = Path(args.out_dir) if args.out_dir else runs_dir / "figures"
     dataset_path = Path(args.dataset) if args.dataset else runs_dir / "dataset.jsonl"
+    ref_path = Path(args.reference) if args.reference else runs_dir / "reference.json"
 
     algos = [a.lower() for a in args.algos] if args.algos else None
     records = load_opt_results(runs_dir, algos=algos)
     if not records:
         sys.exit(f"Nenhum arquivo opt_*_seed*.json encontrado em {runs_dir}")
 
-    per_run, grouped, ref_f, ideal, nadir = compute_summary(records)
+    ref = load_reference(runs_dir, args.reference)
+    if ref is None:
+        print("AVISO: reference.json não encontrado. HV e IGD usam a união das fronteiras DESTE conjunto como "
+              "referência (móvel): mudam conforme os algoritmos comparados e não são comparáveis entre análises.")
+    else:
+        everything = load_opt_results(runs_dir)          # congelar usa TODAS as execuções, mesmo com --algos
+        names = {f"{r['algorithm']}:{r['seed']}" for r in everything}
+        if args.freeze_ref_front or args.refresh_ref_front:
+            if ref.ref_front and not args.refresh_ref_front:
+                print("Fronteira de referência já congelada; use --refresh-ref-front para refazê-la.")
+            else:
+                ref = freeze_reference_front(ref, {f"{r['algorithm']}:{r['seed']}": run_front(r) for r in everything})
+                ref.save(ref_path)
+                print(f"Fronteira de referência congelada em {ref_path} ({len(ref.ref_front)} pontos, {len(names)} execuções).")
+        elif ref.ref_front:
+            novas = names - set(ref.ref_front_runs)
+            if novas:
+                print(f"AVISO: {len(novas)} execução(ões) não estavam na fronteira congelada; o IGD delas é comparado a uma "
+                      "referência que não as inclui. Use --refresh-ref-front se quiser refazê-la.")
+        else:
+            print("IGD indisponível: a fronteira de referência ainda não foi congelada (use --freeze-ref-front ao fim da campanha).")
+
+    if args.validated:
+        n_val = attach_validation(records, runs_dir)
+        records = [r for r in records if r.get("validated_front_f") is not None]
+        if not records:
+            sys.exit(f"--validated: nenhum val_*.json em {runs_dir} (rode tools/validate_fronts.py)")
+        print(f"Usando fronteiras REVALIDADAS com sementes independentes ({n_val} execuções).")
+
+    per_run, grouped, ref_f, ideal, nadir = compute_summary(records, ref=ref, validated=args.validated)
     export_summary_tables(per_run, grouped, out_dir)
 
-    print("=== Resumo Estatístico Agregado ===")
+    print("=== Resumo Estatístico Agregado (cada execução no seu orçamento de simulações reais) ===")
     for algo, row in grouped.items():
         print(
             f"{row['label']:10s} (n={row['n_seeds']}) | "
-            f"Evals={row['n_evaluations_mean']:.1f} | "
-            f"HV={row['hv_mean']:.4f}±{row['hv_std']:.4f} | "
+            f"Sims={row['n_sim_mean']:.1f} | "
+            f"HV={row['hv_mean']:.4f}±{row['hv_std']:.4f} (mediana {row['hv_median']:.4f}) | "
             f"IGD={row['igd_mean']:.4f}±{row['igd_std']:.4f} | "
-            f"Feas={row['feasibility_rate_mean']:.3f} | "
+            f"Viável/simulado={row['feasible_given_simulated_mean']:.3f} | "
             f"CV={row['mean_cv_mean']:.4f}"
         )
 
-    anchors = select_anchor_solutions(records, ideal, nadir) if ref_f is not None else {}
+    views = {}
+    for label, b in resolve_budgets(args.budgets, records):
+        per_run_b, _, _, _, _ = compute_summary(records, ref=ref, budget=b, validated=args.validated)
+        views[label] = statistical_tests(per_run_b, paired=args.paired, alpha=args.alpha)
+    export_statistical_tests(views, out_dir)
+    _print_tests(views)
+
+    anchors = select_anchor_solutions(records, ideal, nadir) if ideal is not None and not args.validated else {}
     f1 = plot_pareto_fronts(records, ref_f, anchors, out_dir)
-    f2 = plot_convergence(records, out_dir)
+    f2 = plot_convergence(records, out_dir, ref=ref)
     f3 = plot_surrogate_parity(dataset_path, out_dir, seed=args.seed)
     f4 = plot_fleet_decomposition(anchors, args.scenario, dataset_path, out_dir)
 
     print(f"\nArquivos salvos em {out_dir}:")
     print(f"  - Tabela agregada: {out_dir / 'aggregated_metrics.csv'}")
+    print(f"  - Testes estatísticos: {out_dir / 'statistical_tests.csv'}")
     print(f"  - Figura 1 (Pareto): {f1[0].name}, {f1[1].name}")
-    print(f"  - Figura 2 (Convergência): {f2[0].name}, {f2[1].name}")
+    print(f"  - Figura 2 (HV × simulações): {f2[0].name}, {f2[1].name}")
     if f3 is not None:
         m = f3[2]
         print(

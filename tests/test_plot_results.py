@@ -6,6 +6,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pytest
 from matplotlib.lines import Line2D
 from matplotlib.text import Text
 from PIL import Image
@@ -238,3 +239,167 @@ def test_plot_results_sem_dataset_omite_figura_do_substituto(tmp_path):
     assert (out_dir / "fig1_pareto_fronts.png").exists()
     assert (out_dir / "fig2_convergence_evals.png").exists()
     assert not (out_dir / "fig3_surrogate_parity.png").exists()
+
+
+# ----------------------------------------------------------------------------------------------
+# Protocolo de comparação (auditoria, item 5): referência fixa, orçamento por simulações, testes
+# ----------------------------------------------------------------------------------------------
+import protocol as PROTO  # noqa: E402
+
+
+def _log_run(rng, n_sim, shift=0.0, repetidas=True):
+    """eval_log sintético: n_sim simulações (+ requisições repetidas) com pontos viáveis ao redor de uma frente."""
+    log, cum = [], 0
+    for i in range(n_sim):
+        cum += 1
+        t = rng.uniform(0, 1)
+        z1 = 3.0 + 4.0 * t + rng.normal(0, 0.05) + shift
+        z2 = 9000.0 - 4000.0 * t + rng.normal(0, 50)
+        log.append(dict(i=len(log), key=f"k{i}", status="ok", cls="feasible", n_sim=cum, f=[z1, z2], cv=0.0,
+                        feasible=True, measured=True))
+        if repetidas and i % 5 == 4:                                     # requisição repetida: n_sim não anda
+            log.append({**log[-1], "i": len(log), "status": "cached"})
+    return log
+
+
+def _rec(algo, seed, log, budget):
+    inside = [r for r in log if r["n_sim"] <= budget]
+    F = PROTO.front_at_budget(log, budget)
+    return {"algorithm": algo, "seed": seed, "pop_size": 10, "n_gen": 3, "runtime_s": 1.0, "budget": budget,
+            "n_sim": max(r["n_sim"] for r in log), "n_evaluations": len(inside), "n_feasible": len(inside),
+            "feasibility_rate": 1.0, "mean_cv": 0.0, "sim_cost_s": 10.0, "front_f": F.tolist(),
+            "front_genotypes": [{"y": [1, 1, 1, 1], "n": [[3, 2, 2]] * 4}] * len(F), "gen_summary": [],
+            "eval_log": log}
+
+
+def _write_logged_runs(runs_dir, n_seeds=6, shifts=None):
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    shifts = shifts or {"nsga2": 0.0, "moead": 0.6, "sg-nsga2": 0.0, "sg-moead": 0.0}
+    budgets = {"nsga2": 40, "moead": 40, "sg-nsga2": 20, "sg-moead": 20}
+    for ai, (algo, shift) in enumerate(shifts.items()):
+        for s in range(1, n_seeds + 1):
+            rng = np.random.default_rng(1000 * ai + s)
+            log = _log_run(rng, budgets[algo] + (6 if algo in ("nsga2", "moead") else 0), shift)     # exatos passam do orçamento
+            (runs_dir / f"opt_{algo}_seed{s}.json").write_text(json.dumps(_rec(algo, s, log, budgets[algo])))
+    ref = PROTO.ReferenceSpec(ideal=(0.0, 4000.0), nadir=(12.0, 10000.0), tag="x")
+    ref.save(runs_dir / "reference.json")
+    return ref
+
+
+def test_run_front_recorta_pelo_orcamento_e_descarta_o_excesso(tmp_path):
+    rng = np.random.default_rng(0)
+    log = _log_run(rng, 30)
+    rec = _rec("nsga2", 1, log, budget=20)
+    todo = PR.run_front(rec, budget=30)
+    no_orcamento = PR.run_front(rec)                           # padrão: o orçamento da própria execução
+    assert len(PR.run_front(rec, budget=5)) <= len(no_orcamento) + len(todo)
+    np.testing.assert_allclose(no_orcamento, PROTO.front_at_budget(log, 20))
+    assert not np.allclose(todo.shape, (0, 2)) and PR.run_front(rec, budget=0).shape == (0, 2)
+    antigo = {"algorithm": "nsga2", "seed": 1, "front_f": [[1, 2], [2, 1]]}                 # sem eval_log: usa a front_f salva
+    np.testing.assert_allclose(PR.run_front(antigo, budget=3), [[1, 2], [2, 1]])
+
+
+def test_compute_summary_com_referencia_fixa_nao_muda_ao_filtrar_algoritmos(tmp_path):
+    # sg-moead bem melhor (Z1 menor): amplia a união das fronteiras e, na referência móvel, muda a escala de todos
+    ref = _write_logged_runs(tmp_path / "runs", shifts={"nsga2": 0.0, "moead": 0.6, "sg-nsga2": 0.0, "sg-moead": -2.0})
+    todos = PR.load_opt_results(tmp_path / "runs")
+    so_nsga = PR.load_opt_results(tmp_path / "runs", algos=["nsga2"])
+    hv_todos = {(r["algorithm"], r["seed"]): r["hv"] for r in PR.compute_summary(todos, ref=ref)[0]}
+    hv_so = {(r["algorithm"], r["seed"]): r["hv"] for r in PR.compute_summary(so_nsga, ref=ref)[0]}
+    for k, v in hv_so.items():
+        assert v == pytest.approx(hv_todos[k], abs=1e-12)
+    # sem referência fixa (formato antigo) o mesmo run muda de HV conforme o conjunto: é o viés que sumiu
+    movel_todos = {(r["algorithm"], r["seed"]): r["hv"] for r in PR.compute_summary(todos)[0]}
+    movel_so = {(r["algorithm"], r["seed"]): r["hv"] for r in PR.compute_summary(so_nsga)[0]}
+    assert any(abs(movel_so[k] - movel_todos[k]) > 1e-6 for k in movel_so)
+
+
+def test_compute_summary_orcamento_proprio_comum_e_explicito(tmp_path):
+    ref = _write_logged_runs(tmp_path / "runs")
+    recs = PR.load_opt_results(tmp_path / "runs")
+    assert PR.common_budget(recs) == 20
+    assert [lab for lab, _ in PR.resolve_budgets(["own", "common", "30"], recs)] == ["own", "common(20)", "30"]
+
+    own = {(r["algorithm"], r["seed"]): r for r in PR.compute_summary(recs, ref=ref)[0]}
+    comum = {(r["algorithm"], r["seed"]): r for r in PR.compute_summary(recs, ref=ref, budget=20)[0]}
+    assert all(r["n_sim"] <= 20 for r in comum.values())
+    assert own[("nsga2", 1)]["n_sim"] == 40 and comum[("nsga2", 1)]["n_sim"] == 20     # exato recortado no orçamento comum
+    assert comum[("nsga2", 1)]["hv"] <= own[("nsga2", 1)]["hv"] + 1e-12                 # menos simulações, HV não maior
+    assert own[("sg-nsga2", 1)]["n_sim"] == comum[("sg-nsga2", 1)]["n_sim"] == 20        # o SG já estava nele
+    # o excesso da última geração dos exatos (46 simulações feitas, 40 no orçamento) não entra em lugar nenhum
+    assert max(r["n_sim"] for r in own.values()) == 40
+
+
+def test_statistical_tests_detecta_o_algoritmo_pior_e_exporta(tmp_path):
+    ref = _write_logged_runs(tmp_path / "runs", n_seeds=8)
+    recs = PR.load_opt_results(tmp_path / "runs")
+    per_run = PR.compute_summary(recs, ref=ref, budget=20)[0]
+    rows = PR.statistical_tests(per_run)
+    hv = {(r["a"], r["b"]): r for r in rows if r["metric"] == "hv"}
+    assert len(hv) == 6
+    ruim = hv[("nsga2", "moead")]                                  # moead foi deslocado para pior (Z1 maior)
+    assert ruim["significativo"] and ruim["melhor"] == "a" and ruim["a12"] > 0.9
+    assert not hv[("nsga2", "sg-nsga2")]["significativo"]          # mesma distribuição
+    assert all(r["p_holm"] >= r["p"] - 1e-12 for r in rows)
+
+    flat = PR.export_statistical_tests({"common(20)": rows}, tmp_path / "out")
+    assert (tmp_path / "out" / "statistical_tests.csv").exists() and flat[0]["budget"] == "common(20)"
+    assert json.loads((tmp_path / "out" / "statistical_tests.json").read_text())[0]["metric"] == "hv"
+
+
+def test_hv_curves_nao_decrescem_e_terminam_no_orcamento(tmp_path):
+    ref = _write_logged_runs(tmp_path / "runs")
+    recs = PR.load_opt_results(tmp_path / "runs")
+    curvas = PR.hv_curves(recs, ref)
+    assert set(curvas) == {"nsga2", "moead", "sg-nsga2", "sg-moead"}
+    for algo, (x, c) in curvas.items():
+        assert x[-1] == (40 if algo in ("nsga2", "moead") else 20) and c.shape == (6, len(x))
+        assert np.all(np.diff(c, axis=1) >= -1e-12)
+
+
+def test_main_com_referencia_fixa_congela_fronteira_gera_testes_e_figura_hv(tmp_path):
+    sc = build(tmp_path / "sc")
+    runs_dir = tmp_path / "runs"
+    _write_logged_runs(runs_dir, n_seeds=5)
+    out_dir = tmp_path / "figs"
+    capturadas = _run_main_capturando_figuras(
+        ["--runs", str(runs_dir), "--scenario", str(sc), "--out-dir", str(out_dir), "--freeze-ref-front"])
+
+    ref = PROTO.ReferenceSpec.load(runs_dir / "reference.json")
+    assert ref.ref_front and len(ref.ref_front_runs) == 20
+    assert (out_dir / "statistical_tests.csv").exists()
+    rows = list(csv.DictReader(open(out_dir / "aggregated_metrics.csv", newline="", encoding="utf-8")))
+    assert all(r["igd_mean"] not in ("nan", "inf") for r in rows) and all(int(r["n_seeds"]) == 5 for r in rows)
+    textos = capturadas["fig2_convergence_evals"]["textos"]
+    assert any("HV" in t for t in textos) and any("Simulações reais" in t for t in textos)
+    assert capturadas["fig2_convergence_evals"]["legendas"][0] == ROTULOS
+
+    antes = (runs_dir / "reference.json").read_text()
+    PR.main(["--runs", str(runs_dir), "--scenario", str(sc), "--out-dir", str(out_dir), "--freeze-ref-front"])
+    assert (runs_dir / "reference.json").read_text() == antes      # já congelada: não é refeita sem --refresh-ref-front
+
+
+def test_main_sem_congelar_deixa_o_igd_indefinido(tmp_path):
+    sc = build(tmp_path / "sc")
+    _write_logged_runs(tmp_path / "runs", n_seeds=3)
+    PR.main(["--runs", str(tmp_path / "runs"), "--scenario", str(sc), "--out-dir", str(tmp_path / "figs")])
+    rows = list(csv.DictReader(open(tmp_path / "figs" / "aggregated_metrics.csv", newline="", encoding="utf-8")))
+    assert all(r["igd_mean"] == "nan" for r in rows)                  # sem referência congelada, não inventa IGD
+
+
+def test_main_validated_usa_a_fronteira_reavaliada(tmp_path):
+    sc = build(tmp_path / "sc")
+    runs_dir = tmp_path / "runs"
+    _write_logged_runs(runs_dir, n_seeds=3)
+    for algo in ("nsga2", "moead", "sg-nsga2", "sg-moead"):
+        for s in (1, 2, 3):
+            rec = json.loads((runs_dir / f"opt_{algo}_seed{s}.json").read_text())
+            pior = (np.asarray(rec["front_f"]) + [0.5, 0.0]).tolist()          # a validação piora o Z1 (viés otimista)
+            (runs_dir / f"val_{algo}_seed{s}.json").write_text(json.dumps({"front_f_validated": pior}))
+    (runs_dir / "val_moead_seed3.json").unlink()                              # execução sem validação sai da análise
+    PR.main(["--runs", str(runs_dir), "--scenario", str(sc), "--out-dir", str(tmp_path / "v"), "--validated"])
+    PR.main(["--runs", str(runs_dir), "--scenario", str(sc), "--out-dir", str(tmp_path / "s")])
+    val = {(r["algorithm"], r["seed"]): r for r in json.loads((tmp_path / "v" / "aggregated_metrics.json").read_text())["per_run"]}
+    sea = {(r["algorithm"], r["seed"]): r for r in json.loads((tmp_path / "s" / "aggregated_metrics.json").read_text())["per_run"]}
+    assert ("moead", 3) not in val and ("moead", 3) in sea
+    assert all(val[k]["hv"] < sea[k]["hv"] for k in val)

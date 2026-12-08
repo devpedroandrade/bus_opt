@@ -1,8 +1,10 @@
 """Métricas de qualidade da fronteira de Pareto (Figura 1 do artigo): HV, IGD, Feasibility Rate e CV.
 
-Todas assumem MINIMIZAÇÃO de (Z1, Z2). Para comparar NSGA-II e MOEA/D use SEMPRE as mesmas
-normalização (``ideal``/``nadir`` da união das fronteiras de todos os algoritmos e execuções) e o mesmo
-ponto de referência do HV; senão os números não são comparáveis.
+Todas assumem MINIMIZAÇÃO de (Z1, Z2). Para comparar algoritmos use SEMPRE a mesma normalização e o mesmo
+ponto de referência do HV, e que eles NÃO dependam de quem está sendo comparado: use a referência FIXA de
+``protocol.ReferenceSpec`` (limites analíticos gravados em ``reference.json``), não a união das fronteiras do
+conjunto em análise (referência móvel: o HV de um algoritmo mudava quando outro entrava na comparação).
+As funções aqui são genéricas; quem decide ``ideal``/``nadir``/``ref_front`` é o chamador.
 """
 import numpy as np
 

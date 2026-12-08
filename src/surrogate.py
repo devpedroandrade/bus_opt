@@ -43,6 +43,7 @@ from optimizers import (
     moead_replace_mask,
     moead_scalarize,
 )
+from protocol import SimLedger
 
 TARGET_NAMES = ("z1_min", "avg_score", "coverage")
 
@@ -373,9 +374,14 @@ class SGConfig:
     probs: tuple = MUT_PROBS
     n_neighbors: int = 15
     prob_neighbor_mating: float = 0.9
+    matsim_seed: int = None            # semente do MATSim desta execução (None: a do avaliador)
 
     def budget(self):
-        """Devolve ``(total, inicial, por_geração)`` de simulações reais (metade de ``pop_size * n_gen`` por padrão)."""
+        """Devolve ``(total, inicial, por_geração)`` de simulações reais DISTINTAS (metade de ``pop_size * n_gen`` por padrão).
+
+        "Simulação real" segue ``protocol.SimLedger``: chave (fenótipo + semente) pedida pela primeira vez
+        nesta execução, haja ou não resultado no cache em disco. Candidatos estaticamente inviáveis, que
+        nunca chegam ao simulador, não gastam orçamento."""
         total = self.max_evals if self.max_evals is not None else max(self.pop_size + 4, (self.pop_size * self.n_gen) // 2)
         n_init = self.init_evals if self.init_evals is not None else min(max(self.pop_size, total // 3), total)
         per_gen = (
@@ -402,10 +408,15 @@ class _SurrogateRun:
         self.gen_summary = []
         self.evaluated_keys = set()
         self.surrogate = SurrogateEnsemble(n_models=cfg.n_models, epochs=cfg.epochs, seed=seed)
+        self.matsim_seed = int(ev.cfg.seed if cfg.matsim_seed is None else cfg.matsim_seed)
+        self.ledger = SimLedger()          # contabilidade lógica de simulações reais (orçamento)
+        self.sim_cum = []                  # n_sim acumulado DEPOIS de cada resultado de ``all_results``
+        self.stop_reason = None
 
     @property
     def remaining(self):
-        return self.total_budget - len(self.all_results)
+        """Simulações reais ainda disponíveis (o orçamento não conta acertos de cache nem inviáveis estáticos)."""
+        return self.total_budget - self.ledger.n_sim
 
     @property
     def pool_target(self):
@@ -415,11 +426,12 @@ class _SurrogateRun:
         """Simula no MATSim (ou recupera do cache) e registra indivíduos e resultados reais."""
         if not inds:
             return []
-        res = self.ev.evaluate_many(inds, workers=self.workers, seed=self.ev.cfg.seed)
+        res = self.ev.evaluate_many(inds, workers=self.workers, seed=self.matsim_seed)
         for ind, r in zip(inds, res):
             self.all_inds.append(ind.copy())
             self.all_results.append(r)
             self.evaluated_keys.add(_pheno_key(ind))
+        self.sim_cum.extend(self.ledger.register(res))
         return res
 
     def record(self, gen, results):
@@ -427,6 +439,7 @@ class _SurrogateRun:
         self.gen_summary.append({
             "gen": gen,
             "n_eval": len(results),
+            "n_sim_cum": int(self.ledger.n_sim),
             "n_feasible": len(good),
             "feasibility_rate": feasibility_rate(results),
             "mean_cv": mean_cv(results),
@@ -479,6 +492,12 @@ class _SurrogateRun:
             all_results=self.all_results,
             gen_summary=self.gen_summary,
             runtime_s=float(time.perf_counter() - t0),
+            sim_cum=list(self.sim_cum),
+            budget=int(self.total_budget),
+            n_sim=int(self.ledger.n_sim),
+            sim_cost_s=float(self.ledger.cost_s),
+            stop_reason=self.stop_reason,
+            matsim_seed=self.matsim_seed,
         )
         if return_diagnostics:
             X_tr, Y_tr = extract_training_data(self.all_inds, self.all_results, self.ev)
@@ -645,11 +664,13 @@ def _run_surrogate_assisted(ev, strategy, cfg, seed, workers, return_diagnostics
     run.initial_sampling()
     strategy.start(run)
 
+    run.stop_reason = "n_gen"
     for gen in range(1, cfg.n_gen + 1):
         if run.remaining <= 0:
             break
         pool, owners = strategy.make_pool(run)
         if not pool:
+            run.stop_reason = "pool_empty"
             break
         k_select = min(run.per_gen, run.remaining, len(pool))
         picked = strategy.select(run, pool, owners, k_select)
@@ -661,6 +682,8 @@ def _run_surrogate_assisted(ev, strategy, cfg, seed, workers, return_diagnostics
         if gen % max(1, cfg.retrain_every) == 0 or run.remaining <= 0:
             run.retrain()
 
+    if run.remaining <= 0:
+        run.stop_reason = "budget"
     return run.finish(strategy.name, t0, return_diagnostics)
 
 
@@ -682,16 +705,18 @@ def run_sg_nsga2(
     n_models=5,
     epochs=250,
     return_diagnostics=False,
+    matsim_seed=None,
 ):
     """Executa o NSGA-II assistido por modelo substituto (SG-NSGA-II).
 
     Usa orçamento reduzido de simulações reais (por padrão metade de ``pop_size * n_gen``),
     ranqueando um pool maior de filhos pelo ensemble neural e simulando apenas os melhores.
+    ``matsim_seed``: semente do MATSim desta execução (padrão: a do avaliador).
     """
     cfg = SGConfig(
         pop_size=pop_size, n_gen=n_gen, max_evals=max_evals, init_evals=init_evals, evals_per_gen=evals_per_gen,
         pool_multiplier=pool_multiplier, retrain_every=retrain_every, beta=beta, n_models=n_models,
-        epochs=epochs, pc=pc, pm=pm, probs=probs,
+        epochs=epochs, pc=pc, pm=pm, probs=probs, matsim_seed=matsim_seed,
     )
     return _run_surrogate_assisted(ev, _SGNSGA2Strategy(cfg), cfg, seed, workers, return_diagnostics)
 
@@ -716,6 +741,7 @@ def run_sg_moead(
     n_neighbors=15,
     prob_neighbor_mating=0.9,
     return_diagnostics=False,
+    matsim_seed=None,
 ):
     """Executa o MOEA/D assistido por modelo substituto (SG-MOEA/D).
 
@@ -726,7 +752,7 @@ def run_sg_moead(
         pop_size=pop_size, n_gen=n_gen, max_evals=max_evals, init_evals=init_evals, evals_per_gen=evals_per_gen,
         pool_multiplier=pool_multiplier, retrain_every=retrain_every, beta=beta, n_models=n_models,
         epochs=epochs, pc=pc, pm=pm, probs=probs, n_neighbors=n_neighbors,
-        prob_neighbor_mating=prob_neighbor_mating,
+        prob_neighbor_mating=prob_neighbor_mating, matsim_seed=matsim_seed,
     )
     return _run_surrogate_assisted(ev, _SGMOEADStrategy(cfg), cfg, seed, workers, return_diagnostics)
 
